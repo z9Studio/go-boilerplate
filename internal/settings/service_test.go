@@ -1,0 +1,144 @@
+package settings_test
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"sync"
+	"testing"
+
+	"github.com/luviaGroup/go-boilerplate/internal/settings"
+)
+
+func newService(t *testing.T) (*settings.Service, string) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "settings.json")
+	return settings.NewService(path), path
+}
+
+func TestGetReturnsDefaultsWhenNothingSaved(t *testing.T) {
+	svc, _ := newService(t)
+
+	got, err := svc.Get()
+	if err != nil {
+		t.Fatalf("Get() error = %v", err)
+	}
+	if got != settings.Defaults() {
+		t.Fatalf("Get() = %+v, want defaults %+v", got, settings.Defaults())
+	}
+	if got.Theme != settings.ThemeSystem {
+		t.Fatalf("default theme = %q, want %q", got.Theme, settings.ThemeSystem)
+	}
+}
+
+func TestUpdatePersistsAcrossInstances(t *testing.T) {
+	svc, path := newService(t)
+
+	saved, err := svc.Update(settings.Settings{Theme: settings.ThemeDark})
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	if saved.Theme != settings.ThemeDark {
+		t.Fatalf("Update() returned theme %q, want %q", saved.Theme, settings.ThemeDark)
+	}
+
+	got, err := settings.NewService(path).Get()
+	if err != nil {
+		t.Fatalf("Get() error = %v", err)
+	}
+	if got.Theme != settings.ThemeDark {
+		t.Fatalf("reloaded theme = %q, want %q", got.Theme, settings.ThemeDark)
+	}
+}
+
+func TestUpdateCreatesMissingDataDirectory(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nested", "dir", "settings.json")
+
+	if _, err := settings.NewService(path).Update(settings.Settings{Theme: settings.ThemeLight}); err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+}
+
+func TestUpdateRejectsUnknownTheme(t *testing.T) {
+	svc, _ := newService(t)
+
+	_, err := svc.Update(settings.Settings{Theme: "neon"})
+	if !errors.Is(err, settings.ErrInvalidTheme) {
+		t.Fatalf("Update() error = %v, want ErrInvalidTheme", err)
+	}
+
+	got, _ := svc.Get()
+	if got != settings.Defaults() {
+		t.Fatalf("invalid update was persisted: %+v", got)
+	}
+}
+
+func TestGetFallsBackToDefaultsWhenFileIsCorrupt(t *testing.T) {
+	svc, path := newService(t)
+	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := svc.Get()
+	if err != nil {
+		t.Fatalf("Get() error = %v, want nil (app must stay usable)", err)
+	}
+	if got != settings.Defaults() {
+		t.Fatalf("Get() = %+v, want defaults", got)
+	}
+}
+
+func TestGetReplacesUnknownThemeFromFileWithDefault(t *testing.T) {
+	svc, path := newService(t)
+	if err := os.WriteFile(path, []byte(`{"theme":"neon"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := svc.Get()
+	if err != nil {
+		t.Fatalf("Get() error = %v", err)
+	}
+	if got.Theme != settings.ThemeSystem {
+		t.Fatalf("theme = %q, want %q", got.Theme, settings.ThemeSystem)
+	}
+}
+
+func TestCorruptFileIsRepairedByNextUpdate(t *testing.T) {
+	svc, path := newService(t)
+	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := svc.Update(settings.Settings{Theme: settings.ThemeDark}); err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	got, err := settings.NewService(path).Get()
+	if err != nil || got.Theme != settings.ThemeDark {
+		t.Fatalf("after repair Get() = %+v, %v; want dark, nil", got, err)
+	}
+}
+
+func TestConcurrentUpdatesLeaveAValidFile(t *testing.T) {
+	svc, path := newService(t)
+	themes := []settings.Theme{settings.ThemeLight, settings.ThemeDark, settings.ThemeSystem}
+
+	var wg sync.WaitGroup
+	for i := range 30 {
+		wg.Go(func() {
+			if _, err := svc.Update(settings.Settings{Theme: themes[i%len(themes)]}); err != nil {
+				t.Errorf("Update() error = %v", err)
+			}
+		})
+	}
+	wg.Wait()
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got settings.Settings
+	if err := json.Unmarshal(data, &got); err != nil || !got.Theme.Valid() {
+		t.Fatalf("file after concurrent writes = %q (err %v), want valid settings", data, err)
+	}
+}

@@ -1,27 +1,14 @@
-# OS generated files #
-.DS_Store
-.DS_Store?
-
-# Temp Folders and files #
-tmp
-sqlite.db
-build/bin
-
-# Logs #
-*.log
-
-# SENSITIVE DATA #
-.gitconfig
-.env
-service.env
-
-# Binaries
-service-skeleton
-./service
-./Go-Boilerplate
-go-boilerplate
-
-# Frontend Dependencies
-node_modules
+.task
+bin
+frontend/dist
 frontend/node_modules
-frontend/package.json.md5
+build/linux/appimage/build
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+# Mobile generated (per-machine; overlays hold absolute paths)
+build/ios/xcode/overlay.json
+build/ios/xcode/gen/
+build/android/overlay.json
+build/android/gen/
+.DS_Store
+frontend/.react-router
+frontend/coverage

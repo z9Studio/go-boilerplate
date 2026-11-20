@@ -2,60 +2,50 @@ package main
 
 import (
 	"embed"
+	"io/fs"
+	"log"
 	"os"
+	"path/filepath"
 
-	"github.com/luviaGroup/go-boilerplate/cmd"
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
-	"github.com/wailsapp/wails/v2/pkg/options/mac"
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/luviaGroup/go-boilerplate/internal/app"
 )
 
-//go:embed all:frontend/dist
+const (
+	appName = "Go Boilerplate"
+	appID   = "com.luvia.goboilerplate"
+)
+
+// version is overridden at build time: -ldflags "-X main.version=1.0.0".
+var version = "dev"
+
+//go:embed all:frontend/dist/client
 var assets embed.FS
 
-var VERSION string = "2.2.2-default"
-
 func main() {
-	cmd.Version = VERSION
-
-	// If subcommands are passed (e.g. db, start, task, version), run Cobra CLI
-	if len(os.Args) > 1 && os.Args[1] != "desktop" {
-		cmd.Execute()
-		return
+	if err := run(); err != nil {
+		log.Fatal(err)
 	}
-
-	// Default to Wails Desktop Application
-	runDesktop()
 }
 
-func runDesktop() {
-	app := NewApp(assets)
-
-	err := wails.Run(&options.App{
-		Title:     "Go Boilerplate Desktop",
-		Width:     1180,
-		Height:    780,
-		MinWidth:  900,
-		MinHeight: 600,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
-		},
-		BackgroundColour: &options.RGBA{R: 251, G: 251, B: 245, A: 255},
-		OnStartup:        app.startup,
-		OnShutdown:       app.shutdown,
-		Bind: []interface{}{
-			app,
-		},
-		Mac: &mac.Options{
-			TitleBar:             mac.TitleBarHiddenInset(),
-			Appearance:           mac.NSAppearanceNameAqua,
-			WebviewIsTransparent: false,
-			WindowIsTranslucent:  false,
-		},
-	})
-
+func run() error {
+	configDir, err := os.UserConfigDir()
 	if err != nil {
-		println("Error:", err.Error())
+		return err
 	}
+	cfg := app.Config{
+		Name:    appName,
+		Version: version,
+		DataDir: filepath.Join(configDir, appID),
+	}
+
+	dist, err := fs.Sub(assets, "frontend/dist/client")
+	if err != nil {
+		return err
+	}
+
+	wailsApp := application.New(app.Options(cfg, dist))
+	wailsApp.Window.NewWithOptions(app.MainWindow(cfg))
+	return wailsApp.Run()
 }
