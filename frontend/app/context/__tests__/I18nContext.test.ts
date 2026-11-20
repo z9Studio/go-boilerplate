@@ -35,4 +35,14 @@ describe("useI18n", () => {
 
     expect(localStorage.getItem("app.locale")).toContain('"vi"');
   });
+
+  it("falls back to English when a saved locale is no longer supported", async () => {
+    localStorage.setItem("app.locale", JSON.stringify({ state: { locale: "fr" }, version: 0 }));
+
+    await useI18nStore.persist.rehydrate();
+
+    expect(useI18nStore.getState().locale).toBe("en");
+    expect(useI18nStore.getState().t("Settings")).toBe("Settings");
+  });
 });
+

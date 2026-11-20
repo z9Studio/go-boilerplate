@@ -2,8 +2,9 @@ package main
 
 import (
 	"embed"
+	"fmt"
 	"io/fs"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -24,22 +25,14 @@ var version = "dev"
 var assets embed.FS
 
 func main() {
-	if err := run(); err != nil {
-		log.Fatal(err)
+	cfg := app.Config{Name: appName, Version: version, DataDir: app.DataDir(appID)}
+	if err := run(cfg); err != nil {
+		reportStartupError(cfg.DataDir, err)
+		os.Exit(1)
 	}
 }
 
-func run() error {
-	configDir, err := os.UserConfigDir()
-	if err != nil {
-		return err
-	}
-	cfg := app.Config{
-		Name:    appName,
-		Version: version,
-		DataDir: filepath.Join(configDir, appID),
-	}
-
+func run(cfg app.Config) error {
 	dist, err := fs.Sub(assets, "frontend/dist/client")
 	if err != nil {
 		return err
@@ -48,4 +41,18 @@ func run() error {
 	wailsApp := application.New(app.Options(cfg, dist))
 	wailsApp.Window.NewWithOptions(app.MainWindow(cfg))
 	return wailsApp.Run()
+}
+
+// reportStartupError logs to stderr and to <DataDir>/startup.log, because GUI
+// builds (notably Windows -H windowsgui) have no console to show stderr.
+func reportStartupError(dataDir string, err error) {
+	slog.Error("app failed to start", "error", err)
+	if mkErr := os.MkdirAll(dataDir, 0o700); mkErr != nil {
+		slog.Error("could not create data dir for startup log", "path", dataDir, "error", mkErr)
+		return
+	}
+	logPath := filepath.Join(dataDir, "startup.log")
+	if writeErr := os.WriteFile(logPath, fmt.Appendf(nil, "app failed to start: %v\n", err), 0o600); writeErr != nil {
+		slog.Error("could not write startup log", "path", logPath, "error", writeErr)
+	}
 }

@@ -56,7 +56,7 @@ func NewService(path string) *Service {
 
 // Get returns the saved settings, or Defaults if none are saved.
 //
-// A corrupt file or unknown values never fail the call: the UI must stay
+// An unreadable or corrupt file, or unknown values, never fail the call: the UI must stay
 // usable so the user can fix their preferences, and the next Update
 // overwrites the bad file.
 func (s *Service) Get() (Settings, error) {
@@ -68,7 +68,8 @@ func (s *Service) Get() (Settings, error) {
 		return Defaults(), nil
 	}
 	if err != nil {
-		return Settings{}, fmt.Errorf("read settings: %w", err)
+		slog.Warn("settings file is unreadable, using defaults", "path", s.path, "error", err)
+		return Defaults(), nil
 	}
 
 	out := Defaults()
@@ -110,7 +111,7 @@ func (s *Service) Update(next Settings) (Settings, error) {
 // so a crash never leaves a half-written settings file behind.
 func writeFileAtomic(path string, data []byte) error {
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
 	tmp, err := os.CreateTemp(dir, ".settings-*.json")

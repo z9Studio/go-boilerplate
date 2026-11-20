@@ -6,14 +6,15 @@ import { Theme } from "@bindings/settings";
 import { wailsBridge } from "@/context/wailsBridge";
 import { useI18nStore } from "@/context/I18nContext";
 import { useSettingsStore } from "@/stores/settingsStore";
-import SettingsRoute, { clientLoader } from "@/routes/(main)+/settings+/_index";
+import SettingsRoute from "@/routes/(main)+/settings+/_index";
 
 vi.mock("@/context/wailsBridge", () => ({
   wailsBridge: { getSettings: vi.fn(), updateSettings: vi.fn() },
 }));
 
-function renderSettings() {
-  const Stub = createRoutesStub([{ path: "/settings", Component: SettingsRoute, loader: clientLoader }]);
+async function renderSettings() {
+  await useSettingsStore.getState().load(); // what root's clientLoader does
+  const Stub = createRoutesStub([{ path: "/settings", Component: SettingsRoute }]);
   render(<Stub initialEntries={["/settings"]} />);
 }
 
@@ -27,14 +28,14 @@ describe("Settings route", () => {
   });
 
   it("marks the saved theme as selected", async () => {
-    renderSettings();
+    await renderSettings();
 
     expect(await screen.findByRole("radio", { name: "Dark" })).toBeChecked();
     expect(screen.getByRole("radio", { name: "Light" })).not.toBeChecked();
   });
 
   it("saves the theme the user picks", async () => {
-    renderSettings();
+    await renderSettings();
 
     await userEvent.click(await screen.findByRole("radio", { name: "Light" }));
 
@@ -44,7 +45,7 @@ describe("Settings route", () => {
 
   it("tells the user when saving fails", async () => {
     vi.mocked(wailsBridge.updateSettings).mockRejectedValue(new Error("disk full"));
-    renderSettings();
+    await renderSettings();
 
     await userEvent.click(await screen.findByRole("radio", { name: "Light" }));
 
@@ -53,11 +54,24 @@ describe("Settings route", () => {
   });
 
   it("switches the UI language", async () => {
-    renderSettings();
+    await renderSettings();
 
     await userEvent.click(await screen.findByRole("radio", { name: "Tiếng Việt" }));
 
     expect(screen.getByRole("heading", { name: "Cài đặt" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Tối" })).toBeChecked();
   });
+
+  it("reads from the store instead of calling Go again (root already loaded it)", async () => {
+    const mod = await import("@/routes/(main)+/settings+/_index");
+    useSettingsStore.setState({ settings: { theme: Theme.ThemeLight }, saved: { theme: Theme.ThemeLight } });
+    const Stub = createRoutesStub([
+      { path: "/settings", Component: mod.default, loader: (mod as { clientLoader?: () => unknown }).clientLoader },
+    ]);
+    render(<Stub initialEntries={["/settings"]} />);
+
+    expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
+    expect(wailsBridge.getSettings).not.toHaveBeenCalled();
+  });
 });
+

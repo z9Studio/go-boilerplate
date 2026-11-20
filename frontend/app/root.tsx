@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { ExternalLinkGuard } from "@/components/ExternalLinkGuard";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
+import { CONTENT_SECURITY_POLICY } from "@/lib/csp";
+import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/themeBootstrap";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { Route } from "./+types/root";
 import "./index.css";
@@ -11,6 +14,10 @@ export function Layout({ children }: { children: ReactNode }) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        {import.meta.env.PROD && <meta httpEquiv="Content-Security-Policy" content={CONTENT_SECURITY_POLICY} />}
+        <meta name="color-scheme" content="light dark" />
+        {/* Before any CSS/JS: apply the cached theme so the first frame is correct. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP_SCRIPT }} />
         <title>Go Boilerplate</title>
         <Meta />
         <Links />
@@ -39,6 +46,7 @@ export default function App() {
   return (
     <>
       <ThemeWatcher />
+      <ExternalLinkGuard />
       <Outlet />
     </>
   );

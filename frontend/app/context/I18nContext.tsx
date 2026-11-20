@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { translate, type Locale } from "@/lib/locales";
+import { isLocale, translate, type Locale } from "@/lib/locales";
 
 interface I18nState {
   locale: Locale;
@@ -22,6 +22,11 @@ export const useI18nStore = create<I18nState>()(
     {
       name: "app.locale",
       partialize: (s) => ({ locale: s.locale }),
+      // localStorage may hold a locale this build no longer ships: fall back to English.
+      merge: (persisted, current) => {
+        const locale = (persisted as { locale?: unknown } | undefined)?.locale;
+        return { ...current, locale: isLocale(locale) ? locale : current.locale };
+      },
       onRehydrateStorage: () => (state) => {
         if (state) document.documentElement.lang = state.locale;
       },

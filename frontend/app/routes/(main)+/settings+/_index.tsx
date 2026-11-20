@@ -1,13 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/context/I18nContext";
-import { useSettingsStore } from "@/stores/settingsStore";
 import { LanguageSection } from "./_components/LanguageSection";
 import { ThemeSection } from "./_components/ThemeSection";
-
-export async function clientLoader() {
-  await useSettingsStore.getState().load();
-  return null;
-}
 
 export default function SettingsRoute() {
   const { t } = useI18n();

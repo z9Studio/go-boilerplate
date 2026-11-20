@@ -1,7 +1,9 @@
 package app_test
 
 import (
+	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"testing/fstest"
 
@@ -37,5 +39,30 @@ func TestSettingsPathLivesInDataDir(t *testing.T) {
 
 	if got, want := cfg.SettingsPath(), filepath.Join("/data/demo", "settings.json"); got != want {
 		t.Fatalf("SettingsPath() = %q, want %q", got, want)
+	}
+}
+
+func TestDataDirUsesUserConfigDir(t *testing.T) {
+	base, err := os.UserConfigDir()
+	if err != nil {
+		t.Skip("no user config dir on this machine")
+	}
+
+	if got, want := app.DataDir("com.example.demo"), filepath.Join(base, "com.example.demo"); got != want {
+		t.Fatalf("DataDir() = %q, want %q", got, want)
+	}
+}
+
+func TestDataDirFallsBackWhenConfigDirIsUnavailable(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("UserConfigDir reads %AppData% on Windows")
+	}
+	t.Setenv("HOME", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+
+	got := app.DataDir("com.example.demo")
+
+	if want := filepath.Join(os.TempDir(), "com.example.demo"); got != want {
+		t.Fatalf("DataDir() = %q, want fallback %q", got, want)
 	}
 }

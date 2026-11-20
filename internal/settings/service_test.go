@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"testing"
 
@@ -140,5 +141,44 @@ func TestConcurrentUpdatesLeaveAValidFile(t *testing.T) {
 	var got settings.Settings
 	if err := json.Unmarshal(data, &got); err != nil || !got.Theme.Valid() {
 		t.Fatalf("file after concurrent writes = %q (err %v), want valid settings", data, err)
+	}
+}
+
+func TestGetFallsBackToDefaultsWhenFileIsUnreadable(t *testing.T) {
+	svc, path := newService(t)
+	// A directory where the file should be: ReadFile fails with a non-NotExist error,
+	// like a settings.json left owned by root after a sudo run.
+	if err := os.Mkdir(path, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := svc.Get()
+	if err != nil {
+		t.Fatalf("Get() error = %v, want nil (app must still start)", err)
+	}
+	if got != settings.Defaults() {
+		t.Fatalf("Get() = %+v, want defaults", got)
+	}
+	if _, err := svc.Update(settings.Settings{Theme: settings.ThemeDark}); err == nil {
+		t.Fatal("Update() error = nil, want the write failure reported to the UI")
+	}
+}
+
+func TestUpdateCreatesPrivateDataDirectory(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX permissions")
+	}
+	dir := filepath.Join(t.TempDir(), "appdata")
+
+	if _, err := settings.NewService(filepath.Join(dir, "settings.json")).Update(settings.Defaults()); err != nil {
+		t.Fatal(err)
+	}
+
+	info, err := os.Stat(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if perm := info.Mode().Perm(); perm != 0o700 {
+		t.Fatalf("data dir perm = %o, want 700 (per-user app data)", perm)
 	}
 }

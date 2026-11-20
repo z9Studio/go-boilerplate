@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/context/I18nContext";
 import { buttonVariants } from "@/components/ui/button";
+import { TitleBar } from "./TitleBar";
 
 const NAV_ITEMS = [
   { to: "/", label: "Home", icon: IconHome },
@@ -34,8 +35,8 @@ export function AppLayout() {
         </nav>
       </aside>
       <main className="flex-1 overflow-auto">
-        <div className="h-12 [--wails-draggable:drag]" />
-        <div className="px-8 pb-8">
+        <TitleBar />
+        <div className="p-8">
           <Outlet />
         </div>
       </main>

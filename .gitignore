@@ -1,6 +1,10 @@
 .task
 bin
-frontend/dist
+# Built frontend is embedded by main.go; keep the folder so a fresh clone compiles.
+frontend/dist/*
+!frontend/dist/client/
+frontend/dist/client/*
+!frontend/dist/client/.gitkeep
 frontend/node_modules
 build/linux/appimage/build
 build/windows/nsis/MicrosoftEdgeWebview2Setup.exe

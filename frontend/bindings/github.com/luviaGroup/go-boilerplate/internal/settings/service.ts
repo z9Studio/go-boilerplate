@@ -17,7 +17,7 @@ import * as $models from "./models.js";
 /**
  * Get returns the saved settings, or Defaults if none are saved.
  * 
- * A corrupt file or unknown values never fail the call: the UI must stay
+ * An unreadable or corrupt file, or unknown values, never fail the call: the UI must stay
  * usable so the user can fix their preferences, and the next Update
  * overwrites the bad file.
  */

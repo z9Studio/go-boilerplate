@@ -1,21 +1,12 @@
 import { useEffect } from "react";
-import { useSettingsStore } from "@/stores/settingsStore";
-import { applyTheme, resolveTheme } from "@/lib/theme";
-
-const DARK_QUERY = "(prefers-color-scheme: dark)";
+import { useColorScheme } from "@/hooks/useColorScheme";
+import { applyTheme } from "@/lib/theme";
 
 /** Keeps <html> in sync with the saved theme and, for "system", the OS setting. */
 export function ThemeWatcher() {
-  const theme = useSettingsStore((s) => s.settings.theme);
+  const scheme = useColorScheme();
 
-  useEffect(() => {
-    const media = window.matchMedia(DARK_QUERY);
-    const sync = () => applyTheme(document.documentElement, resolveTheme(theme, media.matches));
-
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, [theme]);
+  useEffect(() => applyTheme(document.documentElement, scheme), [scheme]);
 
   return null;
 }

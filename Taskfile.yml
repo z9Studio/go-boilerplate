@@ -11,7 +11,8 @@ vars:
   GOOS: '{{.GOOS | default OS}}'
   # Single source of truth for the app version: info.version in build/config.yml.
   VERSION:
-    sh: awk '/^info:/{f=1} f && /^  version:/{gsub(/"/,"",$2); print $2; exit}' build/config.yml
+    # Indentation-agnostic; prints "dev" if the key is missing so -X never gets an empty value.
+    sh: awk '/^info:/{f=1; next} f && /^[^[:space:]#]/{f=0} f && /^[[:space:]]+version:/{v=$2; gsub(/["\x27]/,"",v); print v; found=1; exit} END{if(!found) print "dev"}' build/config.yml
 
 includes:
   common: ./build/Taskfile.yml
@@ -59,23 +60,3 @@ tasks:
     summary: Builds Docker image for cross-compilation (~800MB download)
     cmds:
       - task: common:setup:docker
-
-  build:server:
-    summary: Builds the application in server mode (no GUI, HTTP server only)
-    cmds:
-      - task: common:build:server
-
-  run:server:
-    summary: Runs the application in server mode
-    cmds:
-      - task: common:run:server
-
-  build:docker:
-    summary: Builds a Docker image for server mode deployment
-    cmds:
-      - task: common:build:docker
-
-  run:docker:
-    summary: Builds and runs the Docker image
-    cmds:
-      - task: common:run:docker
