@@ -5,7 +5,7 @@ import { Theme } from "@bindings/settings";
 import { wailsBridge } from "@/context/wailsBridge";
 import App, { clientLoader } from "@/root";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { getSettings: vi.fn() } }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { getSettings: vi.fn(), onNavigate: () => () => {}, onSettingsChanged: () => () => {} } }));
 
 describe("root route", () => {
   afterEach(() => {

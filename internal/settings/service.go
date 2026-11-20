@@ -45,13 +45,27 @@ func Defaults() Settings {
 
 // Service is bound to the frontend via Wails.
 type Service struct {
-	path string
-	mu   sync.Mutex
+	path     string
+	onChange func(Settings)
+	mu       sync.Mutex
+}
+
+// Option configures a Service.
+type Option func(*Service)
+
+// WithOnChange registers fn to run after every successful Update, e.g. to
+// broadcast the new settings to all open windows.
+func WithOnChange(fn func(Settings)) Option {
+	return func(s *Service) { s.onChange = fn }
 }
 
 // NewService returns a Service that stores settings at path.
-func NewService(path string) *Service {
-	return &Service{path: path}
+func NewService(path string, opts ...Option) *Service {
+	s := &Service{path: path, onChange: func(Settings) {}}
+	for _, opt := range opts {
+		opt(s)
+	}
+	return s
 }
 
 // Get returns the saved settings, or Defaults if none are saved.
@@ -93,18 +107,25 @@ func (s *Service) Update(next Settings) (Settings, error) {
 	if !next.Theme.Valid() {
 		return Settings{}, fmt.Errorf("%w: %q", ErrInvalidTheme, next.Theme)
 	}
+	if err := s.save(next); err != nil {
+		return Settings{}, err
+	}
+	s.onChange(next) // outside the lock: listeners may call back into the service
+	return next, nil
+}
 
+func (s *Service) save(next Settings) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	data, err := json.MarshalIndent(next, "", "  ")
 	if err != nil {
-		return Settings{}, fmt.Errorf("encode settings: %w", err)
+		return fmt.Errorf("encode settings: %w", err)
 	}
 	if err := writeFileAtomic(s.path, data); err != nil {
-		return Settings{}, fmt.Errorf("write settings: %w", err)
+		return fmt.Errorf("write settings: %w", err)
 	}
-	return next, nil
+	return nil
 }
 
 // writeFileAtomic writes data to a temp file and renames it over path,

@@ -3,6 +3,7 @@ import { NavLink, Outlet } from "react-router";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/context/I18nContext";
 import { buttonVariants } from "@/components/ui/button";
+import { SpotlightDialog } from "@/components/spotlight/SpotlightDialog";
 import { TitleBar } from "./TitleBar";
 
 const NAV_ITEMS = [
@@ -40,6 +41,7 @@ export function AppLayout() {
           <Outlet />
         </div>
       </main>
+      <SpotlightDialog />
     </div>
   );
 }

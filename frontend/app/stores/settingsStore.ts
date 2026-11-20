@@ -11,6 +11,8 @@ interface SettingsState {
   error: string | null;
   load: () => Promise<void>;
   setTheme: (theme: Theme) => Promise<void>;
+  /** Settings saved elsewhere (another window): apply without saving again. */
+  receive: (settings: Settings) => void;
 }
 
 const DEFAULTS: Settings = { theme: Theme.ThemeSystem };
@@ -19,6 +21,7 @@ const DEFAULTS: Settings = { theme: Theme.ThemeSystem };
 // and only the newest request may change what the UI shows.
 let queue: Promise<unknown> = Promise.resolve();
 let latest = 0;
+let pending = 0; // saves not yet settled; while > 0 the UI shows this window's choice
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
@@ -42,6 +45,7 @@ export const useSettingsStore = create<SettingsState>()(
         const id = ++latest;
         const next = { ...get().settings, theme };
         set({ settings: next, error: null });
+        pending++;
 
         const run = queue.then(async () => {
           try {
@@ -50,10 +54,16 @@ export const useSettingsStore = create<SettingsState>()(
           } catch (err) {
             if (id !== latest) return; // a newer save decides the final state
             set({ settings: get().saved, error: err instanceof Error ? err.message : String(err) });
+          } finally {
+            pending--;
           }
         });
         queue = run;
         return run;
+      },
+
+      receive: (settings) => {
+        set(pending > 0 ? { saved: settings } : { saved: settings, settings });
       },
     }),
     {

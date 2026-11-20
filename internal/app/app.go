@@ -8,15 +8,17 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"github.com/luviaGroup/go-boilerplate/internal/desktop"
 	"github.com/luviaGroup/go-boilerplate/internal/settings"
 	"github.com/luviaGroup/go-boilerplate/internal/system"
 )
 
 // Config holds the values needed to build the application.
 type Config struct {
-	Name    string
-	Version string
-	DataDir string
+	Name     string
+	Version  string
+	DataDir  string
+	TrayIcon []byte // PNG; a black-on-transparent template image on macOS
 }
 
 // DataDir is the per-user directory for app data: the OS config dir
@@ -36,26 +38,31 @@ func (c Config) SettingsPath() string {
 }
 
 // Options builds the Wails application options. Every service listed here
-// gets TypeScript bindings generated into frontend/bindings.
-func Options(cfg Config, assets fs.FS) application.Options {
+// gets TypeScript bindings generated into frontend/bindings; its exported
+// methods are callable from JS, so each must validate its input.
+func Options(cfg Config, assets fs.FS, shell *Shell) application.Options {
+	broadcast := func(s settings.Settings) { shell.BroadcastSettings(s) }
 	return application.Options{
 		Name: cfg.Name,
 		Services: []application.Service{
 			application.NewService(system.NewService(cfg.Name, cfg.Version)),
-			application.NewService(settings.NewService(cfg.SettingsPath())),
+			application.NewService(settings.NewService(cfg.SettingsPath(), settings.WithOnChange(broadcast))),
+			application.NewService(desktop.NewService(shell.Main, shell.Spotlight)),
 		},
 		Assets: application.AssetOptions{
 			Handler: spaHandler(assets),
 		},
-		Mac: application.MacOptions{
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
-		},
+		// The app lives in the tray: closing the last window must not quit.
+		Mac:     application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: false},
+		Windows: application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
+		Linux:   application.LinuxOptions{DisableQuitOnLastWindowClosed: true},
 	}
 }
 
-// MainWindow describes the primary window.
+// MainWindow describes the primary window (created on demand by Shell).
 func MainWindow(cfg Config) application.WebviewWindowOptions {
 	return application.WebviewWindowOptions{
+		Name:      "main",
 		Title:     cfg.Name,
 		Width:     1100,
 		Height:    720,

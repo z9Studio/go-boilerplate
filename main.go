@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -24,8 +25,16 @@ var version = "dev"
 //go:embed all:frontend/dist/client
 var assets embed.FS
 
+//go:embed build/trayicon.png
+var trayIcon []byte
+
 func main() {
-	cfg := app.Config{Name: appName, Version: version, DataDir: app.DataDir(appID)}
+	// RAM-first GC tuning (kora-os): collect sooner, and treat 64 MiB as a soft
+	// ceiling so an idle tray app hands memory back to the OS.
+	debug.SetGCPercent(35)
+	debug.SetMemoryLimit(64 << 20)
+
+	cfg := app.Config{Name: appName, Version: version, DataDir: app.DataDir(appID), TrayIcon: trayIcon}
 	if err := run(cfg); err != nil {
 		reportStartupError(cfg.DataDir, err)
 		os.Exit(1)
@@ -38,8 +47,9 @@ func run(cfg app.Config) error {
 		return err
 	}
 
-	wailsApp := application.New(app.Options(cfg, dist))
-	wailsApp.Window.NewWithOptions(app.MainWindow(cfg))
+	shell := app.NewShell(cfg)
+	wailsApp := application.New(app.Options(cfg, dist, shell))
+	shell.Attach(wailsApp)
 	return wailsApp.Run()
 }
 

@@ -182,3 +182,23 @@ func TestUpdateCreatesPrivateDataDirectory(t *testing.T) {
 		t.Fatalf("data dir perm = %o, want 700 (per-user app data)", perm)
 	}
 }
+
+func TestUpdateNotifiesListenersWithTheSavedSettings(t *testing.T) {
+	var got []settings.Settings
+	path := filepath.Join(t.TempDir(), "settings.json")
+	svc := settings.NewService(path, settings.WithOnChange(func(s settings.Settings) { got = append(got, s) }))
+
+	if _, err := svc.Update(settings.Settings{Theme: settings.ThemeDark}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Update(settings.Settings{Theme: "neon"}); err == nil {
+		t.Fatal("want validation error")
+	}
+	if _, err := svc.Get(); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 || got[0].Theme != settings.ThemeDark {
+		t.Fatalf("notifications = %+v, want exactly one with dark (failed updates and reads don't notify)", got)
+	}
+}

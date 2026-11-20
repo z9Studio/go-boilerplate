@@ -1,0 +1,233 @@
+package app
+
+import (
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
+
+	"github.com/luviaGroup/go-boilerplate/internal/desktop"
+)
+
+// Global shortcuts (same defaults as kora-os).
+const (
+	ShortcutSpotlight  = "CmdOrCtrl+Shift+Space"
+	ShortcutMainWindow = "CmdOrCtrl+Shift+K"
+)
+
+// Spotlight panel geometry: a centred card near the top of the screen.
+const (
+	spotlightWidth  = 680
+	spotlightHeight = 440
+	spotlightTop    = 140
+)
+
+// Shell owns the native side of the desktop app: the main window, the
+// spotlight panel, the tray icon and global shortcuts. Windows are created
+// lazily and destroyed when idle so an app sitting in the tray costs almost
+// no memory (kora-os policy).
+type Shell struct {
+	cfg       Config
+	app       *application.App
+	Main      *desktop.Lazy
+	Spotlight *desktop.Lazy
+}
+
+// NewShell prepares the window lifecycles; nothing native is created until
+// Attach and the first Show.
+func NewShell(cfg Config) *Shell {
+	s := &Shell{cfg: cfg}
+	s.Main = desktop.NewLazy(s.newMainWindow, desktop.LazyOptions{
+		DestroyWhenMinimisedAfter: 2 * time.Minute,
+		TrimMemoryAfterBlur:       45 * time.Second,
+		ReleaseMemory:             func() { desktop.ReleaseMemory(nil) },
+	})
+	s.Spotlight = desktop.NewLazy(s.newSpotlightWindow, desktop.LazyOptions{
+		DestroyWhenHiddenAfter: 3 * time.Minute,
+		ReleaseMemory:          func() { desktop.ReleaseMemory(nil) },
+	})
+	return s
+}
+
+// Attach binds the shell to the running app: tray, shortcuts, dock reopen,
+// and the first main window once the app has started.
+func (s *Shell) Attach(app *application.App) {
+	s.app = app
+	s.setupTray()
+	s.setupShortcuts()
+
+	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		// After the status item exists: keep the tray icon next to the battery.
+		desktop.PinTrayNextToBattery(trayAutosaveName(s.cfg.Name))
+		s.Main.Show("")
+	})
+	// macOS: clicking the Dock icon with no window open recreates the main window.
+	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) {
+		s.Main.Show("")
+	})
+}
+
+// trayAutosaveName is the per-app key macOS uses to remember the tray position.
+func trayAutosaveName(appName string) string {
+	return strings.ReplaceAll(appName, " ", "") + "Tray"
+}
+
+// BroadcastSettings pushes saved settings to every window (theme sync).
+func (s *Shell) BroadcastSettings(data any) {
+	if s.app != nil {
+		s.app.Event.Emit(EventSettingsChanged, data)
+	}
+}
+
+func (s *Shell) setupTray() {
+	tray := s.app.SystemTray.New()
+	tray.SetTooltip(s.cfg.Name)
+	if runtime.GOOS == "darwin" {
+		tray.SetTemplateIcon(s.cfg.TrayIcon) // follows light/dark menu bar
+	} else {
+		tray.SetIcon(s.cfg.TrayIcon)
+	}
+
+	menu := s.app.NewMenu()
+	// Open after the tray menu has closed: showing the panel while the menu is
+	// still tracking makes it lose focus at once, and blur hides it.
+	menu.Add("Spotlight").SetAccelerator(ShortcutSpotlight).OnClick(func(*application.Context) {
+		time.AfterFunc(150*time.Millisecond, func() { s.Spotlight.Show("") })
+	})
+	menu.Add("Open " + s.cfg.Name).SetAccelerator(ShortcutMainWindow).OnClick(func(*application.Context) { s.Main.Show("") })
+	menu.Add("Settings…").OnClick(func(*application.Context) { s.Main.Show("/settings") })
+	menu.AddSeparator()
+	menu.Add("Quit " + s.cfg.Name).OnClick(func(*application.Context) { s.app.Quit() })
+	tray.SetMenu(menu)
+
+	if runtime.GOOS == "windows" {
+		// Windows convention: left click opens the app, right click shows the menu.
+		tray.OnClick(func() { s.Main.Show("") })
+	}
+}
+
+func (s *Shell) setupShortcuts() {
+	register := func(accel string, fn func()) {
+		if err := s.app.GlobalShortcut.Register(accel, fn); err != nil {
+			s.app.Logger.Warn("global shortcut unavailable", "shortcut", accel, "error", err)
+		}
+	}
+	register(ShortcutSpotlight, s.Spotlight.Toggle)
+	register(ShortcutMainWindow, func() { s.Main.Show("") })
+}
+
+func (s *Shell) newMainWindow(url string) desktop.Window {
+	if url == "" {
+		url = "/"
+	}
+	opts := MainWindow(s.cfg)
+	opts.URL = url
+	opts.KeyBindings = map[string]func(application.Window){
+		"CmdOrCtrl+W": func(application.Window) { s.Main.Destroy() },
+	}
+	win := &wailsWindow{w: s.app.Window.NewWithOptions(opts)}
+
+	// User closes the window: keep running in the tray, but free the webview.
+	win.w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if s.Main.Owns(win) { // our own Destroy() passes straight through
+			e.Cancel()
+			s.Main.Destroy()
+		}
+	})
+	win.w.OnWindowEvent(events.Common.WindowMinimise, func(*application.WindowEvent) { s.Main.Minimised() })
+	win.w.OnWindowEvent(events.Common.WindowUnMinimise, func(*application.WindowEvent) { s.Main.Restored() })
+	win.w.OnWindowEvent(events.Common.WindowLostFocus, func(*application.WindowEvent) { s.Main.Blurred() })
+	win.w.OnWindowEvent(events.Common.WindowFocus, func(*application.WindowEvent) { s.Main.Focused() })
+	return win
+}
+
+func (s *Shell) newSpotlightWindow(string) desktop.Window {
+	w := s.app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Name:             "spotlight",
+		Title:            s.cfg.Name + " Spotlight",
+		URL:              "/spotlight.html", // separate light bundle, no router/app shell
+		Width:            spotlightWidth,
+		Height:           spotlightHeight,
+		Frameless:        true,
+		AlwaysOnTop:      true,
+		Hidden:           true,
+		DisableResize:    true,
+		BackgroundType:   application.BackgroundTypeTransparent,
+		BackgroundColour: application.NewRGBA(0, 0, 0, 0),
+		Mac: application.MacWindow{
+			TitleBar:    application.MacTitleBarHidden,
+			WindowClass: application.MacWindowClassPanel,
+			PanelPreferences: application.MacPanelPreferences{
+				NonActivating: true,
+				FloatingPanel: true,
+			},
+			WindowLevel: application.MacWindowLevelFloating,
+			CollectionBehavior: application.MacWindowCollectionBehaviorCanJoinAllSpaces |
+				application.MacWindowCollectionBehaviorFullScreenAuxiliary,
+		},
+		Windows: application.WindowsWindow{
+			DisableFramelessWindowDecorations: true,
+			HiddenOnTaskbar:                   true,
+		},
+	})
+	win := &wailsWindow{w: w, placeTopCentre: true}
+
+	w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		if s.Spotlight.Owns(win) {
+			e.Cancel()
+			s.Spotlight.Hide()
+		}
+	})
+	// Click elsewhere: dismiss like macOS Spotlight. Events are delivered
+	// asynchronously, so a stale blur from the previous hide can arrive after the
+	// panel is shown again: only hide if it is really not focused right now.
+	w.OnWindowEvent(events.Common.WindowLostFocus, func(*application.WindowEvent) {
+		if !w.IsFocused() {
+			s.Spotlight.Hide()
+		}
+	})
+	// However it got hidden (us, the user, AppKit), start the idle-destroy clock.
+	w.OnWindowEvent(events.Common.WindowHide, func(*application.WindowEvent) { s.Spotlight.Hidden() })
+	return win
+}
+
+// wailsWindow adapts a Wails window to desktop.Window.
+type wailsWindow struct {
+	w              *application.WebviewWindow
+	placeTopCentre bool
+}
+
+func (x *wailsWindow) Show() {
+	if x.placeTopCentre {
+		desktop.KeepPanelOnDeactivate(x.w.NativeWindow())
+		x.moveToTopCentre()
+	}
+	x.w.Show()
+}
+func (x *wailsWindow) Hide()           { x.w.Hide() }
+func (x *wailsWindow) Focus()          { x.w.Focus() }
+func (x *wailsWindow) IsVisible() bool { return x.w.IsVisible() }
+
+func (x *wailsWindow) Navigate(path string) { x.w.EmitEvent(EventNavigate, path) }
+
+func (x *wailsWindow) Destroy() {
+	desktop.ReleaseWebView(x.w.NativeWindow())
+	x.w.Close()
+}
+
+// moveToTopCentre places the panel like macOS Spotlight: centred, near the top
+// of the screen under the mouse (native on macOS, work area elsewhere).
+func (x *wailsWindow) moveToTopCentre() {
+	if desktop.PlaceTopCentre(x.w.NativeWindow(), spotlightWidth, spotlightHeight, spotlightTop) {
+		return
+	}
+	screen, err := x.w.GetScreen()
+	if err != nil || screen == nil {
+		x.w.Center()
+		return
+	}
+	area := screen.WorkArea
+	x.w.SetPosition(area.X+(area.Width-spotlightWidth)/2, area.Y+spotlightTop)
+}

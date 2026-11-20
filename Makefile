@@ -9,10 +9,10 @@ GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev build package run bindings doctor \
-        test test-go test-fe typecheck lint vuln check version clean
+        test test-go test-fe typecheck lint vuln check sync-version bump-version clean
 
 help: ## Show this help
-	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 install: ## Install frontend dependencies
 	$(PNPM) install
@@ -38,7 +38,7 @@ doctor: ## Check the local Wails toolchain
 test: test-go test-fe ## Run all tests
 
 test-go: ## Go tests with the race detector
-	go test -race -count=1 ./internal/...
+	go test -race -count=1 ./internal/... ./scripts/...
 
 test-fe: ## Frontend tests (Vitest)
 	$(PNPM) test
@@ -48,7 +48,7 @@ typecheck: ## Route typegen + tsc
 
 lint: ## go vet + staticcheck
 	go vet ./...
-	go run $(STATICCHECK) . ./internal/...
+	go run $(STATICCHECK) . ./internal/... ./scripts/...
 
 vuln: ## Known-vulnerability scan (Go + npm prod deps)
 	go run $(GOVULNCHECK) ./...
@@ -56,11 +56,14 @@ vuln: ## Known-vulnerability scan (Go + npm prod deps)
 
 check: lint typecheck test vuln ## Everything CI should run
 
-version: ## Set the app version: make version V=1.2.3
-	@test -n "$(V)" || { echo "usage: make version V=1.2.3"; exit 1; }
-	@sed -i.bak -E '/^info:/,/^[^[:space:]#]/ s/^([[:space:]]+version:[[:space:]]*).*/\1"$(V)" # The application version/' build/config.yml && rm build/config.yml.bak
+sync-version: ## Copy the version from CHANGELOG.md to build config, plist, package.json
+	go run ./scripts/sync-version
 	$(WAILS) task common:update:build-assets
-	@echo "version -> $(V)"
+
+bump-version: ## Bump the version: make bump-version BUMP=patch|minor|major|X.Y.Z
+	@test -n "$(BUMP)" || { echo "usage: make bump-version BUMP=patch|minor|major|X.Y.Z"; exit 1; }
+	go run ./scripts/sync-version $(BUMP)
+	$(WAILS) task common:update:build-assets
 
 clean: ## Remove build outputs (keeps frontend/dist/client/.gitkeep)
 	rm -rf bin $(FE)/dist/server $(FE)/.react-router

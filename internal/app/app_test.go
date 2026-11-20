@@ -8,6 +8,7 @@ import (
 	"testing/fstest"
 
 	"github.com/luviaGroup/go-boilerplate/internal/app"
+	"github.com/luviaGroup/go-boilerplate/internal/desktop"
 	"github.com/luviaGroup/go-boilerplate/internal/settings"
 	"github.com/luviaGroup/go-boilerplate/internal/system"
 )
@@ -15,22 +16,24 @@ import (
 func TestOptionsBindsFrontendServices(t *testing.T) {
 	cfg := app.Config{Name: "Demo", Version: "0.1.0", DataDir: t.TempDir()}
 
-	opts := app.Options(cfg, fstest.MapFS{})
+	opts := app.Options(cfg, fstest.MapFS{}, app.NewShell(cfg))
 
 	if opts.Name != "Demo" {
 		t.Fatalf("Name = %q, want %q", opts.Name, "Demo")
 	}
-	var gotSystem, gotSettings bool
+	var gotSystem, gotSettings, gotDesktop bool
 	for _, svc := range opts.Services {
 		switch svc.Instance().(type) {
 		case *system.Service:
 			gotSystem = true
 		case *settings.Service:
 			gotSettings = true
+		case *desktop.Service:
+			gotDesktop = true
 		}
 	}
-	if !gotSystem || !gotSettings {
-		t.Fatalf("services bound: system=%v settings=%v, want both", gotSystem, gotSettings)
+	if !gotSystem || !gotSettings || !gotDesktop {
+		t.Fatalf("services bound: system=%v settings=%v desktop=%v, want all", gotSystem, gotSettings, gotDesktop)
 	}
 }
 
@@ -64,5 +67,18 @@ func TestDataDirFallsBackWhenConfigDirIsUnavailable(t *testing.T) {
 
 	if want := filepath.Join(os.TempDir(), "com.example.demo"); got != want {
 		t.Fatalf("DataDir() = %q, want fallback %q", got, want)
+	}
+}
+
+func TestOptionsKeepTheAppAliveInTheTray(t *testing.T) {
+	cfg := app.Config{Name: "Demo", DataDir: t.TempDir()}
+
+	opts := app.Options(cfg, fstest.MapFS{}, app.NewShell(cfg))
+
+	if opts.Mac.ApplicationShouldTerminateAfterLastWindowClosed {
+		t.Error("macOS: closing the last window must not quit (app lives in the tray)")
+	}
+	if !opts.Windows.DisableQuitOnLastWindowClosed || !opts.Linux.DisableQuitOnLastWindowClosed {
+		t.Error("Windows/Linux: closing the last window must not quit")
 	}
 }

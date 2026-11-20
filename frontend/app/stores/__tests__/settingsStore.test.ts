@@ -103,5 +103,29 @@ describe("useSettingsStore", () => {
     expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeSystem);
     expect(useSettingsStore.getState().error).toBe("backend unavailable");
   });
+
+  it("receive() applies settings saved by another window without saving again", () => {
+    useSettingsStore.getState().receive({ theme: Theme.ThemeDark });
+
+    expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeDark);
+    expect(useSettingsStore.getState().saved.theme).toBe(Theme.ThemeDark);
+    expect(wailsBridge.updateSettings).not.toHaveBeenCalled();
+  });
+
+  it("receive() does not clobber this window's pending save", async () => {
+    let finish!: () => void;
+    vi.mocked(wailsBridge.updateSettings).mockImplementation(
+      (s) => new Promise((r) => (finish = () => r(s))),
+    );
+
+    const saving = useSettingsStore.getState().setTheme(Theme.ThemeLight);
+    await vi.waitFor(() => expect(wailsBridge.updateSettings).toHaveBeenCalled());
+    useSettingsStore.getState().receive({ theme: Theme.ThemeDark }); // older broadcast
+    expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeLight);
+
+    finish();
+    await saving;
+    expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeLight);
+  });
 });
 

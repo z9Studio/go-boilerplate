@@ -1,4 +1,6 @@
-import { Browser } from "@wailsio/runtime";
+import { Browser, Events } from "@wailsio/runtime";
+import { Service as DesktopService } from "@bindings/desktop";
+import { AppNavigate, SettingsChanged } from "@bindings/events";
 import { Service as SettingsService, type Settings } from "@bindings/settings";
 import { Service as SystemService, type Info } from "@bindings/system";
 
@@ -13,4 +15,15 @@ export const wailsBridge = {
   updateSettings: (next: Settings): Promise<Settings> => SettingsService.Update(next),
   /** Opens a URL in the user's default browser / mail client. */
   openExternal: (url: string): Promise<void> => Browser.OpenURL(url),
+
+  /** Spotlight → main window: shows (or creates) the main window at an in-app path. */
+  openMain: (path: string): Promise<void> => DesktopService.OpenMain(path),
+  hideSpotlight: (): Promise<void> => DesktopService.HideSpotlight(),
+
+  /** Main window: Go asks to route somewhere (tray, spotlight). Returns unsubscribe. */
+  onNavigate: (cb: (path: string) => void): (() => void) =>
+    Events.On(AppNavigate, (e) => cb(e.data as string)),
+  /** Any window: settings were saved (possibly by another window). Returns unsubscribe. */
+  onSettingsChanged: (cb: (settings: Settings) => void): (() => void) =>
+    Events.On(SettingsChanged, (e) => cb(e.data as Settings)),
 };

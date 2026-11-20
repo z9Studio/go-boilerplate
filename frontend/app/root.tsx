@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { CrossWindowSync } from "@/components/CrossWindowSync";
+import { DesktopEvents } from "@/components/DesktopEvents";
 import { ExternalLinkGuard } from "@/components/ExternalLinkGuard";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { CONTENT_SECURITY_POLICY } from "@/lib/csp";
@@ -47,6 +49,8 @@ export default function App() {
     <>
       <ThemeWatcher />
       <ExternalLinkGuard />
+      <DesktopEvents />
+      <CrossWindowSync />
       <Outlet />
     </>
   );

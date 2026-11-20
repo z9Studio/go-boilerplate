@@ -13,7 +13,13 @@ const themeSection = vi.hoisted(() => ({ n: 0 }));
 const langSection = vi.hoisted(() => ({ n: 0 }));
 
 vi.mock("@/context/wailsBridge", () => ({
-  wailsBridge: { getSettings: vi.fn(), updateSettings: vi.fn(), getSystemInfo: vi.fn() },
+  wailsBridge: {
+    getSettings: vi.fn(),
+    updateSettings: vi.fn(),
+    getSystemInfo: vi.fn(),
+    onNavigate: () => () => {},
+    onSettingsChanged: () => () => {},
+  },
 }));
 vi.mock("@/layouts/AppLayout", async (orig) => {
   const mod = await orig<typeof import("@/layouts/AppLayout")>();

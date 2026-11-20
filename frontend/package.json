@@ -1,4 +1,5 @@
 {
+  "version": "0.2.0",
   "name": "go-boilerplate-frontend",
   "private": true,
   "type": "module",
@@ -8,8 +9,8 @@
   },
   "scripts": {
     "dev": "react-router dev",
-    "build": "react-router build && node -e \"require('node:fs').writeFileSync('dist/client/.gitkeep', '')\"",
-    "build:dev": "react-router build --mode development && node -e \"require('node:fs').writeFileSync('dist/client/.gitkeep', '')\"",
+    "build": "react-router build && vite build -c vite.spotlight.config.ts && node -e \"require('node:fs').writeFileSync('dist/client/.gitkeep', '')\"",
+    "build:dev": "react-router build --mode development && vite build -c vite.spotlight.config.ts --mode development && node -e \"require('node:fs').writeFileSync('dist/client/.gitkeep', '')\"",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
     "test:watch": "vitest"

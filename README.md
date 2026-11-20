@@ -20,7 +20,7 @@ Run `make` to list everything. The usual ones:
 | `make test`             | Go tests (race detector) + Vitest                     |
 | `make check`            | lint + typecheck + tests + vulnerability scans (CI)   |
 | `make bindings`         | Regenerate TS bindings after changing a Go service    |
-| `make version V=1.2.3`  | Bump the app version everywhere                       |
+| `make bump-version BUMP=minor` | Bump the version in CHANGELOG.md and sync it everywhere |
 | `make clean`            | Remove build outputs                                  |
 
 The Makefile only wraps `wails3`, `go` and `pnpm`; the real build pipeline is
@@ -34,6 +34,7 @@ internal/
   app/                        # Wails wiring: services, window options, config
   system/                     # SystemService.Info()  — app/platform metadata
   settings/                   # SettingsService.Get/Update — JSON file, atomic writes
+  desktop/                    # window lifecycles (lazy, idle-destroy), tray/memory natives
 frontend/                     # structure mirrors kora-os
   app/
     root.tsx                  # HTML shell; clientLoader primes global stores
@@ -84,6 +85,20 @@ when a feature needs them.
    (test it by mocking `@/context/wailsBridge`), and read it from components
    with selectors. Prime it from the route's `clientLoader` if needed.
 
+## Desktop shell (kora-os model, RAM-first)
+
+- **Tray** (`internal/app/shell.go`): Spotlight, Open, Settings, Quit. On macOS
+  the icon is pinned next to the battery so notched menu bars don't hide it.
+- **Global shortcuts**: `⌘⇧Space` toggles Spotlight, `⌘⇧K` opens the main window.
+- **Closing the main window keeps the app in the tray** and destroys the
+  webview (its WebContent process is killed). Minimised > 2 min → destroyed;
+  unfocused > 45 s → caches trimmed. Dock click / shortcut recreates it.
+- **Spotlight** is a floating panel built from `spotlight.html` — a separate,
+  router-free bundle. Hidden > 3 min → destroyed. The same palette runs in-app on `⌘K`.
+- Window lifecycles live in `internal/desktop` (`Lazy`), unit-tested with a fake
+  clock; native memory/tray helpers are in `internal/desktop/*_darwin.go`.
+- Go GC is tuned for an idle tray app (`GOGC=35`, soft limit 64 MiB, in `main.go`).
+
 ## Security defaults
 
 - Only the methods of services registered in `internal/app/app.go` are callable
@@ -99,10 +114,12 @@ when a feature needs them.
 
 ## Versioning
 
-`info.version` in `build/config.yml` is the single source of truth. Production
-builds inject it with `-ldflags -X main.version=…`; dev builds show `dev`.
-Use `make version V=1.2.3`, which also regenerates Info.plist / Windows metadata.
-After editing other `info` fields by hand, run `wails3 task common:update:build-assets`.
+`CHANGELOG.md` is the single source of truth (as in kora-os): its top
+`## [X.Y.Z] - date` entry is the app version.
 
-Add UI components with `pnpm dlx shadcn@latest add <name>` inside `frontend/`.
-User settings live in the OS config dir (`~/Library/Application Support/com.luvia.goboilerplate` on macOS).
+- `make bump-version BUMP=patch|minor|major|X.Y.Z` adds a new entry, then syncs.
+- `make sync-version` copies the current version to `build/config.yml`
+  (→ Info.plist, Windows metadata, the `-X main.version` ldflag) and
+  `frontend/package.json`, then regenerates platform assets.
+
+Never edit the version anywhere else.
