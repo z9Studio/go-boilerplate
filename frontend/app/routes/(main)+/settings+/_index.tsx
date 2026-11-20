@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/context/I18nContext";
+import { isEnabled } from "@/lib/features";
 import { LanguageSection } from "./_components/LanguageSection";
 import { StartupSection } from "./_components/StartupSection";
 import { ThemeSection } from "./_components/ThemeSection";
@@ -18,7 +19,7 @@ export default function SettingsRoute() {
       <CardContent className="grid gap-6">
         <ThemeSection />
         <LanguageSection />
-        <StartupSection />
+        {isEnabled("launchAtLogin") && <StartupSection />}
       </CardContent>
     </Card>
   );

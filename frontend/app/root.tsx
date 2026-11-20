@@ -4,6 +4,7 @@ import { CrossWindowSync } from "@/components/CrossWindowSync";
 import { DesktopEvents } from "@/components/DesktopEvents";
 import { ExternalLinkGuard } from "@/components/ExternalLinkGuard";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
+import { Toaster } from "@/components/toast/Toaster";
 import { CONTENT_SECURITY_POLICY } from "@/lib/csp";
 import { THEME_BOOTSTRAP_SCRIPT } from "@/lib/themeBootstrap";
 import { useSettingsStore } from "@/stores/settingsStore";
@@ -51,6 +52,7 @@ export default function App() {
       <ExternalLinkGuard />
       <DesktopEvents />
       <CrossWindowSync />
+      <Toaster />
       <Outlet />
     </>
   );

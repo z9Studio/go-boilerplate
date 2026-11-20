@@ -9,7 +9,7 @@ GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev build package run bindings doctor \
-        test test-go test-fe typecheck lint vuln check sync-version bump-version clean
+        test test-go test-fe typecheck lint vuln check sync sync-version bump-version clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -55,9 +55,11 @@ vuln: ## Known-vulnerability scan (Go + npm prod deps)
 
 check: lint typecheck test vuln ## Everything CI should run
 
-sync-version: ## Copy the version from CHANGELOG.md to build config, plist, package.json
+sync: ## Propagate version (CHANGELOG.md) and brand (build/config.yml info:) everywhere
 	go run ./scripts/sync-version
 	$(WAILS) task common:update:build-assets
+
+sync-version: sync ## Alias of sync
 
 bump-version: ## Bump the version: make bump-version BUMP=patch|minor|major|X.Y.Z
 	@test -n "$(BUMP)" || { echo "usage: make bump-version BUMP=patch|minor|major|X.Y.Z"; exit 1; }

@@ -5,8 +5,10 @@
 //	go run ./scripts/sync-version minor      # bump (patch|minor|major|X.Y.Z), add an entry, sync
 //
 // Targets: build/config.yml (info.version → Info.plist, Windows metadata and the
-// -X main.version ldflag) and frontend/package.json. Run from the repo root;
-// `make bump-version` / `make sync-version` also regenerate platform assets.
+// -X main.version ldflag) and frontend/package.json. It also regenerates the
+// app identity (name, bundle ID) for Go and TS from build/config.yml `info:`,
+// so branding lives in one place too. Run from the repo root;
+// `make bump-version` / `make sync` also regenerate platform assets.
 package main
 
 import (
@@ -19,6 +21,8 @@ const (
 	changelogPath = "CHANGELOG.md"
 	configPath    = "build/config.yml"
 	packagePath   = "frontend/package.json"
+	brandGoPath   = "brand_gen.go"
+	brandTSPath   = "frontend/app/lib/brand.ts"
 )
 
 func main() {
@@ -58,6 +62,21 @@ func run(args []string) error {
 		return err
 	}
 	fmt.Printf("version %s → %s, %s\n", version, configPath, packagePath)
+
+	cfg, err := os.ReadFile(configPath)
+	if err != nil {
+		return err
+	}
+	b, err := readBrand(string(cfg))
+	if err != nil {
+		return err
+	}
+	for path, content := range map[string]string{brandGoPath: b.goFile(), brandTSPath: b.tsFile()} {
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil { //nolint:gosec // tracked repo file, must stay readable
+			return err
+		}
+	}
+	fmt.Printf("brand %q (%s) → %s, %s\n", b.Name, b.ID, brandGoPath, brandTSPath)
 	return nil
 }
 

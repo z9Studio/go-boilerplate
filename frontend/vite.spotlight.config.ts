@@ -30,6 +30,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./app", import.meta.url)),
+      "@features": fileURLToPath(new URL("../features.json", import.meta.url)),
       "@bindings/events": fileURLToPath(new URL("./bindings/events", import.meta.url)),
       "@bindings": fileURLToPath(new URL("./bindings/github.com/luviaGroup/go-boilerplate/internal", import.meta.url)),
     },

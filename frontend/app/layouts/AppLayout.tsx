@@ -1,10 +1,13 @@
 import { IconHome, IconSettings } from "@tabler/icons-react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation } from "react-router";
+import { AppShortcuts } from "@/components/AppShortcuts";
+import { SectionErrorBoundary } from "@/components/SectionErrorBoundary";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/context/I18nContext";
 import { buttonVariants } from "@/components/ui/button";
 import { SpotlightDialog } from "@/components/spotlight/SpotlightDialog";
 import { APP_NAME } from "@/lib/brand";
+import { isEnabled } from "@/lib/features";
 import { usePlatform } from "@/lib/platform";
 import { TitleBar } from "./TitleBar";
 
@@ -43,10 +46,21 @@ export function AppLayout() {
       <main className="flex-1 overflow-auto">
         <TitleBar />
         <div className="p-8">
-          <Outlet />
+          <RouteOutlet />
         </div>
       </main>
-      <SpotlightDialog />
+      {isEnabled("spotlight") && <SpotlightDialog />}
+      <AppShortcuts />
     </div>
+  );
+}
+
+// Leaf component: only it re-renders on location changes, not the whole layout.
+function RouteOutlet() {
+  const { pathname } = useLocation();
+  return (
+    <SectionErrorBoundary resetKey={pathname}>
+      <Outlet />
+    </SectionErrorBoundary>
   );
 }

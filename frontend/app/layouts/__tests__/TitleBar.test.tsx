@@ -8,6 +8,8 @@ import { fireEvent } from "@testing-library/react";
 import { useSpotlightStore } from "@/components/spotlight/spotlightStore";
 import userEvent from "@testing-library/user-event";
 
+const flags = vi.hoisted(() => ({ spotlight: true, notifications: true }));
+vi.mock("@/lib/features", () => ({ isEnabled: (name: keyof typeof flags) => flags[name] ?? true }));
 const platform = vi.hoisted(() => ({ current: "mac" as "mac" | "windows" | "linux" }));
 vi.mock("@/context/wailsBridge", () => ({
   wailsBridge: {
@@ -23,6 +25,8 @@ vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, remo
 
 describe("TitleBar", () => {
   beforeEach(() => {
+    flags.spotlight = true;
+    flags.notifications = true;
     platform.current = "mac";
     vi.mocked(wailsBridge.windowToggleMaximise).mockClear();
   });
@@ -73,6 +77,17 @@ describe("TitleBar", () => {
     render(<Stub />);
 
     expect(await screen.findByRole("button", { name: "Search" })).toHaveAttribute("data-shortcut", "Ctrl+K");
+  });
+
+  it("hides controls for features turned off in features.json", async () => {
+    flags.spotlight = false;
+    flags.notifications = false;
+    const Stub = createRoutesStub([{ path: "/", Component: TitleBar }]);
+    render(<Stub />);
+
+    await screen.findByRole("link", { name: "Settings" });
+    expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Notifications/ })).not.toBeInTheDocument();
   });
 });
 

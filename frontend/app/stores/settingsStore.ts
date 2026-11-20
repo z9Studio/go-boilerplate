@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { Theme, type Settings } from "@bindings/settings";
 import { wailsBridge } from "@/context/wailsBridge";
 
@@ -69,7 +70,7 @@ export const useSettingsStore = create<SettingsState>()(
     {
       // Go is the source of truth; this cache only lets lib/themeBootstrap.ts
       // paint the right theme before JS loads. Only confirmed values are cached.
-      name: "app.settings",
+      name: STORAGE_KEYS.settings,
       partialize: (s) => ({ settings: s.saved, saved: s.saved }),
     },
   ),

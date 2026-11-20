@@ -12,12 +12,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/luviaGroup/go-boilerplate/internal/app"
+	"github.com/luviaGroup/go-boilerplate/internal/features"
 	"github.com/luviaGroup/go-boilerplate/internal/logger"
-)
-
-const (
-	appName = "Go Boilerplate"
-	appID   = "com.luvia.goboilerplate"
 )
 
 // version is overridden at build time: -ldflags "-X main.version=1.0.0".
@@ -29,13 +25,22 @@ var assets embed.FS
 //go:embed build/trayicon.png
 var trayIcon []byte
 
+// Compile-time feature flags (also imported by the frontend at build time).
+//
+//go:embed features.json
+var featuresJSON []byte
+
 func main() {
 	// RAM-first GC tuning (kora-os): collect sooner, and treat 64 MiB as a soft
 	// ceiling so an idle tray app hands memory back to the OS.
 	debug.SetGCPercent(35)
 	debug.SetMemoryLimit(64 << 20)
 
-	cfg := app.Config{Name: appName, ID: appID, Version: version, DataDir: app.DataDir(appID), TrayIcon: trayIcon}
+	flags, err := features.Parse(featuresJSON)
+	if err != nil {
+		panic(err) // embedded at build time: a bad file is a programming error
+	}
+	cfg := app.Config{Name: appName, ID: appID, Version: version, DataDir: app.DataDir(appID), TrayIcon: trayIcon, Features: flags}
 
 	log, closeLog, err := logger.New(logger.Options{Dir: cfg.DataDir, Debug: version == "dev", Stderr: os.Stderr})
 	if err != nil {

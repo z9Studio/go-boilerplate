@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/luviaGroup/go-boilerplate/internal/desktop"
+	"github.com/luviaGroup/go-boilerplate/internal/features"
 	"github.com/luviaGroup/go-boilerplate/internal/settings"
 	"github.com/luviaGroup/go-boilerplate/internal/startup"
 	"github.com/luviaGroup/go-boilerplate/internal/system"
@@ -23,6 +24,7 @@ type Config struct {
 	DataDir  string
 	TrayIcon []byte // PNG; a black-on-transparent template image on macOS
 	Logger   *slog.Logger
+	Features features.Set // from features.json
 }
 
 // DataDir is the per-user directory for app data: the OS config dir

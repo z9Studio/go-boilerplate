@@ -124,11 +124,13 @@ func (s *Shell) setupTray() {
 	}
 
 	menu := s.app.NewMenu()
-	// Open after the tray menu has closed: showing the panel while the menu is
-	// still tracking makes it lose focus at once, and blur hides it.
-	menu.Add("Spotlight").SetAccelerator(ShortcutSpotlight).OnClick(func(*application.Context) {
-		time.AfterFunc(150*time.Millisecond, func() { s.Spotlight.Show("") })
-	})
+	if s.cfg.Features.Enabled("spotlight") {
+		// Open after the tray menu has closed: showing the panel while the menu is
+		// still tracking makes it lose focus at once, and blur hides it.
+		menu.Add("Spotlight").SetAccelerator(ShortcutSpotlight).OnClick(func(*application.Context) {
+			time.AfterFunc(150*time.Millisecond, func() { s.Spotlight.Show("") })
+		})
+	}
 	menu.Add("Open " + s.cfg.Name).SetAccelerator(ShortcutMainWindow).OnClick(func(*application.Context) { s.Main.Show("") })
 	menu.Add("Settings…").OnClick(func(*application.Context) { s.Main.Show("/settings") })
 	menu.AddSeparator()
@@ -185,7 +187,9 @@ func (s *Shell) setupShortcuts() {
 			s.app.Logger.Warn("global shortcut unavailable", "shortcut", accel, "error", err)
 		}
 	}
-	register(ShortcutSpotlight, s.Spotlight.Toggle)
+	if s.cfg.Features.Enabled("spotlight") {
+		register(ShortcutSpotlight, s.Spotlight.Toggle)
+	}
 	register(ShortcutMainWindow, func() { s.Main.Show("") })
 }
 

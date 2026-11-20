@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Theme } from "@bindings/settings";
@@ -23,6 +23,7 @@ describe("root route", () => {
     render(<Stub />);
 
     expect(await screen.findByText("child")).toBeInTheDocument();
-    expect(document.documentElement).toHaveClass("dark");
+    // Applied in a passive effect after the loader commits: wait for it, don't race it.
+    await waitFor(() => expect(document.documentElement).toHaveClass("dark"));
   });
 });

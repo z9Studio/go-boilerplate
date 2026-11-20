@@ -21,6 +21,7 @@ Run `make` to list everything. The usual ones:
 | `make check`            | lint + typecheck + tests + vulnerability scans (CI)   |
 | `make bindings`         | Regenerate TS bindings after changing a Go service    |
 | `make bump-version BUMP=minor` | Bump the version in CHANGELOG.md and sync it everywhere |
+| `make sync`             | Re-apply version + brand to all generated files       |
 | `make clean`            | Remove build outputs                                  |
 
 The Makefile only wraps `wails3`, `go` and `pnpm`; the real build pipeline is
@@ -123,3 +124,12 @@ when a feature needs them.
   `frontend/package.json`, then regenerates platform assets.
 
 Never edit the version anywhere else.
+
+## Brand & feature flags
+
+- **Brand**: `productName` / `productIdentifier` in `build/config.yml` `info:`.
+  `make sync` regenerates `brand_gen.go` and `frontend/app/lib/brand.ts`.
+- **Feature flags**: `features.json` (repo root). Embedded into the Go binary
+  and imported by the frontend at build time — a shipped app never reads flags
+  from its working directory. Use `isEnabled("spotlight")` in TS and
+  `cfg.Features.Enabled("spotlight")` in Go.

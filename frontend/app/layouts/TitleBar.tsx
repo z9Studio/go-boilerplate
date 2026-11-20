@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { useSpotlightStore } from "@/components/spotlight/spotlightStore";
 import { useI18n } from "@/context/I18nContext";
 import { wailsBridge } from "@/context/wailsBridge";
+import { isEnabled } from "@/lib/features";
 import { formatShortcut, usePlatform } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import { WindowControls } from "./WindowControls";
@@ -41,11 +42,13 @@ export function TitleBar() {
       <div className="no-drag flex h-full items-center gap-1">
         <LanguageToggle />
         <ThemeToggle />
-        <SimpleTooltip content={`${t("Search")} (${searchShortcut})`}>
-          <button type="button" aria-label={t("Search")} data-shortcut={searchShortcut} onClick={openSpotlight} className={ICON_BUTTON}>
-            <IconSearch size={16} stroke={1.75} />
-          </button>
-        </SimpleTooltip>
+        {isEnabled("spotlight") && (
+          <SimpleTooltip content={`${t("Search")} (${searchShortcut})`}>
+            <button type="button" aria-label={t("Search")} data-shortcut={searchShortcut} onClick={openSpotlight} className={ICON_BUTTON}>
+              <IconSearch size={16} stroke={1.75} />
+            </button>
+          </SimpleTooltip>
+        )}
         <SimpleTooltip content={t("Settings")}>
           <NavLink
             to="/settings"
@@ -55,7 +58,7 @@ export function TitleBar() {
             <IconSettings size={16} stroke={1.75} />
           </NavLink>
         </SimpleTooltip>
-        <NotificationBell />
+        {isEnabled("notifications") && <NotificationBell />}
         {frameless && (
           <>
             <div className="mx-1 h-4 w-px bg-border" aria-hidden />

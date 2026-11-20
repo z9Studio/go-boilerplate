@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 
 export type NotificationType = "system" | "info" | "success" | "warning" | "error";
 
@@ -62,6 +63,6 @@ export const useNotificationStore = create<NotificationState>()(
 
       clearAll: () => set({ notifications: [] }),
     }),
-    { name: "app.notifications", partialize: (s) => ({ notifications: s.notifications }) },
+    { name: STORAGE_KEYS.notifications, partialize: (s) => ({ notifications: s.notifications }) },
   ),
 );

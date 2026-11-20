@@ -1,5 +1,5 @@
 {
-  "include": ["app", "tests", ".react-router/types/**/*", "*.config.ts", "vite.tabler.ts", "vite.spotlight.config.ts"],
+  "include": ["app", "tests", ".react-router/types/**/*", "*.config.ts", "vite.tabler.ts", "vite.spotlight.config.ts", "../features.json"],
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
@@ -10,6 +10,7 @@
     "rootDirs": [".", "./.react-router/types"],
     "paths": {
       "@/*": ["./app/*"],
+      "@features": ["../features.json"],
       "@bindings/events": ["./bindings/events"],
       "@bindings/*": ["./bindings/github.com/luviaGroup/go-boilerplate/internal/*"]
     },
