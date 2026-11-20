@@ -100,10 +100,27 @@ when a feature needs them.
   clock; native memory/tray helpers are in `internal/desktop/*_darwin.go`.
 - Go GC is tuned for an idle tray app (`GOGC=35`, soft limit 64 MiB, in `main.go`).
 
+## System integration (from kora-os)
+
+| Feature | Where |
+| --- | --- |
+| Single instance (second launch shows the app) | `internal/app/app.go` |
+| Launch at login, starts hidden in the tray | `internal/startup`, Settings |
+| Rebindable global shortcuts (persisted) | `internal/shortcuts`, Settings |
+| Update check (GitHub Releases, daily) | `internal/updater`, Settings → Updates |
+| Native notifications (background → OS) | `internal/notify`, `components/SystemSync.tsx` |
+| macOS: hide Dock icon, unread badge, app menu | `internal/desktop/tray_darwin.go`, Settings |
+| Windows: frameless window + caption buttons, WebView2 tuning | `app.go` `MainWindow`, `layouts/WindowControls.tsx` |
+| Logs: `<data dir>/logs/app.log` (JSON, 5 MiB rotation) | `internal/logger` |
+| Toasts, per-section error boundary, ⌘/ shortcuts sheet | `components/` |
+| Profiling: `go build -tags pprof` → `127.0.0.1:6060` | `pprof_debug.go` |
+
 ## Security defaults
 
-- Only the methods of services registered in `internal/app/app.go` are callable
-  from JS; validate every input there (see `settings.Update`).
+- Wails makes **every exported method** of a bound value callable from JS, so
+  services with Go-only methods are bound through narrow `UI` facades
+  (`TestOnlyUIMethodsAreExposedToJS` guards this). Validate every input
+  (see `settings.Update`, `desktop.OpenMain`, `notify.Notify`).
 - Production builds disable devtools (Wails `production` tag) and ship a strict
   Content-Security-Policy (`frontend/app/lib/csp.ts`): same-origin only, no eval.
 - External links (`http(s)`, `mailto`, `tel`) open in the system browser
