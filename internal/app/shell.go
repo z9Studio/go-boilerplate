@@ -9,11 +9,14 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
 	"github.com/luviaGroup/go-boilerplate/internal/desktop"
+	"github.com/luviaGroup/go-boilerplate/internal/notify"
 	"github.com/luviaGroup/go-boilerplate/internal/settings"
 	"github.com/luviaGroup/go-boilerplate/internal/shortcuts"
 	"github.com/luviaGroup/go-boilerplate/internal/startup"
+	"github.com/luviaGroup/go-boilerplate/internal/updater"
 )
 
 // Global shortcuts (same defaults as kora-os).
@@ -39,6 +42,10 @@ type Shell struct {
 	Main      *desktop.Lazy
 	Spotlight *desktop.Lazy
 	Shortcuts *shortcuts.Service
+	Notifier  *notify.Service
+	Updates   *updater.Service
+	// NativeNotifications is Wails' service (nil where unsupported); register it.
+	NativeNotifications *notifications.NotificationService
 }
 
 // NewShell prepares the window lifecycles; nothing native is created until
@@ -55,6 +62,8 @@ func NewShell(cfg Config) *Shell {
 		actions = append([]shortcuts.Action{{ID: "spotlight", Default: ShortcutSpotlight, Run: s.Spotlight.Toggle}}, actions...)
 	}
 	s.Shortcuts = shortcuts.NewService(filepath.Join(cfg.DataDir, "shortcuts.json"), actions)
+	s.NativeNotifications = s.setupNotifications()
+	s.setupUpdates()
 	return s
 }
 
@@ -83,6 +92,10 @@ func (s *Shell) Attach(app *application.App) {
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		// After the status item exists: keep the tray icon next to the battery.
 		desktop.PinTrayNextToBattery(trayAutosaveName(s.cfg.Name))
+		if saved, err := settings.NewService(s.cfg.SettingsPath()).Get(); err == nil {
+			applyDock(saved)
+		}
+		s.startUpdates()
 		// Started at login: stay quietly in the tray (no window, no webview).
 		if LaunchedAtLogin(os.Args) || desktop.LaunchedAsLoginItem() {
 			return
@@ -115,11 +128,14 @@ func trayAutosaveName(appName string) string {
 	return strings.ReplaceAll(appName, " ", "") + "Tray"
 }
 
-// BroadcastSettings pushes saved settings to every window (theme sync).
-func (s *Shell) BroadcastSettings(data any) {
-	if s.app != nil {
-		s.app.Event.Emit(EventSettingsChanged, data)
+// BroadcastSettings pushes saved settings to every window (theme sync) and
+// applies the ones Go owns (Dock icon).
+func (s *Shell) BroadcastSettings(st settings.Settings) {
+	if s.app == nil {
+		return
 	}
+	applyDock(st)
+	s.app.Event.Emit(EventSettingsChanged, st)
 }
 
 func (s *Shell) setupTray() {

@@ -18,3 +18,8 @@ export const AppNavigate = "app:navigate";
  */
 export const SettingsChanged = "settings:changed";
 
+/**
+ * Name of the custom event "update:available".
+ */
+export const UpdateAvailable = "update:available";
+

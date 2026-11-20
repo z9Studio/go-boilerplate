@@ -5,7 +5,7 @@ import { Theme } from "@bindings/settings";
 import { wailsBridge } from "@/context/wailsBridge";
 import App, { clientLoader } from "@/root";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const, getSettings: vi.fn(), onNavigate: () => () => {}, onSettingsChanged: () => () => {} } }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const, getSettings: vi.fn(), onNavigate: () => () => {}, onSettingsChanged: () => () => {}, setBadge: vi.fn().mockResolvedValue(undefined), onUpdateAvailable: () => () => {} } }));
 
 describe("root route", () => {
   afterEach(() => {
@@ -15,7 +15,7 @@ describe("root route", () => {
 
   it("loads settings into the store and applies the saved theme", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark });
+    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark, hideDockIcon: false });
     const Stub = createRoutesStub([
       { id: "root", Component: App, loader: clientLoader, children: [{ index: true, Component: () => <p>child</p> }] },
     ]);

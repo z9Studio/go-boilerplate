@@ -37,6 +37,9 @@ var ErrInvalidTheme = errors.New("invalid theme")
 // Settings is the full set of user preferences.
 type Settings struct {
 	Theme Theme `json:"theme"`
+	// HideDockIcon runs the app as a menu-bar/tray app on macOS (no Dock icon,
+	// not in ⌘Tab). Zero value = shown, so older settings files keep working.
+	HideDockIcon bool `json:"hideDockIcon"`
 }
 
 // Defaults returns the settings used before anything is saved.

@@ -16,6 +16,9 @@ import (
 	"github.com/luviaGroup/go-boilerplate/internal/logger"
 )
 
+// updateFeed is where new releases are published (GitHub Releases).
+const updateFeed = "https://api.github.com/repos/luviaGroup/go-boilerplate/releases/latest"
+
 // version is overridden at build time: -ldflags "-X main.version=1.0.0".
 var version = "dev"
 
@@ -40,7 +43,7 @@ func main() {
 	if err != nil {
 		panic(err) // embedded at build time: a bad file is a programming error
 	}
-	cfg := app.Config{Name: appName, ID: appID, Version: version, DataDir: app.DataDir(appID), TrayIcon: trayIcon, Features: flags}
+	cfg := app.Config{Name: appName, ID: appID, Version: version, DataDir: app.DataDir(appID), TrayIcon: trayIcon, Features: flags, UpdateFeed: updateFeed}
 
 	log, closeLog, err := logger.New(logger.Options{Dir: cfg.DataDir, Debug: version == "dev", Stderr: os.Stderr})
 	if err != nil {

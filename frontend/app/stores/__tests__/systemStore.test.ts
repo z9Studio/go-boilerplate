@@ -25,4 +25,12 @@ describe("useSystemStore", () => {
     expect(useSystemStore.getState().info).toEqual(INFO);
     expect(wailsBridge.getSystemInfo).toHaveBeenCalledTimes(1);
   });
+
+  it("load() failing leaves info empty instead of rejecting", async () => {
+    vi.mocked(wailsBridge.getSystemInfo).mockRejectedValue(new Error("backend unavailable"));
+
+    await expect(useSystemStore.getState().load()).resolves.toBeUndefined();
+    expect(useSystemStore.getState().info).toBeNull();
+  });
 });
+

@@ -11,12 +11,14 @@ interface SettingsState {
   saved: Settings;
   error: string | null;
   load: () => Promise<void>;
+  /** Saves some fields (others keep their current value). */
+  update: (patch: Partial<Settings>) => Promise<void>;
   setTheme: (theme: Theme) => Promise<void>;
   /** Settings saved elsewhere (another window): apply without saving again. */
   receive: (settings: Settings) => void;
 }
 
-const DEFAULTS: Settings = { theme: Theme.ThemeSystem };
+const DEFAULTS: Settings = { theme: Theme.ThemeSystem, hideDockIcon: false };
 
 // Saves run one at a time so the backend receives them in click order,
 // and only the newest request may change what the UI shows.
@@ -42,9 +44,11 @@ export const useSettingsStore = create<SettingsState>()(
         }
       },
 
-      setTheme: (theme) => {
+      setTheme: (theme) => get().update({ theme }),
+
+      update: (patch) => {
         const id = ++latest;
-        const next = { ...get().settings, theme };
+        const next = { ...get().settings, ...patch };
         set({ settings: next, error: null });
         pending++;
 

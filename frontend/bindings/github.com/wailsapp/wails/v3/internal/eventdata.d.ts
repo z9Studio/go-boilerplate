@@ -8,12 +8,16 @@ import type { Events } from "@wailsio/runtime";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import type * as settings$0 from "../../../../luviaGroup/go-boilerplate/internal/settings/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import type * as updater$0 from "../../../../luviaGroup/go-boilerplate/internal/updater/models.js";
 
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "app:navigate": string;
             "settings:changed": settings$0.Settings;
+            "update:available": updater$0.Result;
         }
     }
 }

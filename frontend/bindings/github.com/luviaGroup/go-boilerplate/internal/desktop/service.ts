@@ -9,7 +9,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 /**
  * HideSpotlight hides the spotlight window (Esc, or after running a command).
@@ -24,4 +24,11 @@ export function HideSpotlight(): $CancellablePromise<void> {
  */
 export function OpenMain(path: string): $CancellablePromise<void> {
     return $Call.ByID(3698739238, path);
+}
+
+/**
+ * SetBadge shows count on the app icon (macOS Dock); 0 clears it.
+ */
+export function SetBadge(count: number): $CancellablePromise<void> {
+    return $Call.ByID(2147033356, count);
 }

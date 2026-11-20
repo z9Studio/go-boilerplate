@@ -34,14 +34,14 @@ describe("useSpotlightCommands", () => {
   });
 
   it("exposes dark mode as a toggle reflecting what is on screen", async () => {
-    useSettingsStore.setState({ settings: { theme: Theme.ThemeLight }, saved: { theme: Theme.ThemeLight } });
+    useSettingsStore.setState({ settings: { theme: Theme.ThemeLight, hideDockIcon: false }, saved: { theme: Theme.ThemeLight, hideDockIcon: false } });
     const result = commands();
     const dark = byTitle(result.current, "Dark mode")!;
     expect(dark.toggle?.checked).toBe(false);
 
     await act(() => dark.toggle!.onToggle(true));
 
-    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeDark });
+    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeDark, hideDockIcon: false });
     expect(byTitle(result.current, "Dark mode")!.toggle?.checked).toBe(true);
   });
 

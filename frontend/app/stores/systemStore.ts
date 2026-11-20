@@ -11,8 +11,13 @@ export const useSystemStore = create<SystemState>()((set, get) => ({
   info: null,
 
   // App metadata never changes while running, so fetch it only once.
+  // Never rejects: callers fire it from effects; a failure just leaves info empty.
   load: async () => {
     if (get().info) return;
-    set({ info: await wailsBridge.getSystemInfo() });
+    try {
+      set({ info: await wailsBridge.getSystemInfo() });
+    } catch (err) {
+      console.warn("system info unavailable", err);
+    }
   },
 }));

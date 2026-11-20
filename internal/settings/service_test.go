@@ -202,3 +202,31 @@ func TestUpdateNotifiesListenersWithTheSavedSettings(t *testing.T) {
 		t.Fatalf("notifications = %+v, want exactly one with dark (failed updates and reads don't notify)", got)
 	}
 }
+
+func TestHideDockIconPersistsAndDefaultsToShown(t *testing.T) {
+	svc, path := newService(t)
+	if settings.Defaults().HideDockIcon {
+		t.Fatal("the Dock icon must be shown by default")
+	}
+
+	if _, err := svc.Update(settings.Settings{Theme: settings.ThemeDark, HideDockIcon: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, _ := settings.NewService(path).Get()
+	if !got.HideDockIcon || got.Theme != settings.ThemeDark {
+		t.Fatalf("reloaded = %+v", got)
+	}
+}
+
+func TestOldSettingsFilesStillLoad(t *testing.T) {
+	svc, path := newService(t)
+	if err := os.WriteFile(path, []byte(`{"theme":"light"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := svc.Get()
+	if err != nil || got.Theme != settings.ThemeLight || got.HideDockIcon {
+		t.Fatalf("Get() = %+v, %v", got, err)
+	}
+}

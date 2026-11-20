@@ -74,3 +74,24 @@ func TestHideSpotlight(t *testing.T) {
 		t.Fatalf("hidden = %d, want 1", spot.hidden)
 	}
 }
+
+func TestSetBadgeFormatsTheUnreadCount(t *testing.T) {
+	var labels []string
+	svc := &Service{main: &fakeLifecycle{}, spotlight: &fakeLifecycle{}, badge: func(l string) { labels = append(labels, l) }}
+
+	for _, n := range []int{3, 0, 150} {
+		if err := svc.SetBadge(n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := svc.SetBadge(-1); err == nil {
+		t.Error("negative count must be rejected")
+	}
+
+	want := []string{"3", "", "99+"}
+	for i := range want {
+		if labels[i] != want[i] {
+			t.Fatalf("labels = %q, want %q", labels, want)
+		}
+	}
+}

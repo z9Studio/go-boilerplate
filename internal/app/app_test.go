@@ -3,6 +3,7 @@ package app_test
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"testing"
 	"testing/fstest"
@@ -34,7 +35,7 @@ func TestOptionsBindsFrontendServices(t *testing.T) {
 			gotDesktop = true
 		case *startup.Service:
 			gotStartup = true
-		case *shortcuts.Service:
+		case *shortcuts.UI:
 			gotShortcuts = true
 		}
 	}
@@ -108,5 +109,21 @@ func TestLaunchedAtLogin(t *testing.T) {
 	}
 	if app.LaunchedAtLogin([]string{"/app"}) || app.LaunchedAtLogin([]string{"/app", "--autostartx"}) {
 		t.Error("only the exact flag counts")
+	}
+}
+
+// Every exported method of a bound service is callable from JS. Internal
+// lifecycle methods must never be reachable from the webview.
+func TestOnlyUIMethodsAreExposedToJS(t *testing.T) {
+	cfg := app.Config{Name: "Demo", ID: "com.example.demo", DataDir: t.TempDir()}
+	internalOnly := map[string]bool{"Run": true, "Clicked": true, "Start": true, "Attach": true}
+
+	for _, svc := range app.Options(cfg, fstest.MapFS{}, app.NewShell(cfg)).Services {
+		typ := reflect.TypeOf(svc.Instance())
+		for i := range typ.NumMethod() {
+			if name := typ.Method(i).Name; internalOnly[name] {
+				t.Errorf("%s.%s is callable from JS", typ, name)
+			}
+		}
 	}
 }

@@ -10,19 +10,23 @@ vi.mock("@bindings/settings", async (importOriginal) => ({
   Service: { Get: vi.fn(), Update: vi.fn() },
 }));
 vi.mock("@bindings/system", () => ({ Service: { Info: vi.fn() } }));
-vi.mock("@wailsio/runtime", () => ({ Browser: { OpenURL: vi.fn() }, Events: { On: vi.fn() } }));
+vi.mock("@wailsio/runtime", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@wailsio/runtime")>()), // generated models need Create
+  Browser: { OpenURL: vi.fn() },
+  Events: { On: vi.fn() },
+}));
 vi.mock("@bindings/desktop", () => ({ Service: { OpenMain: vi.fn(), HideSpotlight: vi.fn() } }));
 vi.mock("@bindings/events", () => ({ AppNavigate: "app:navigate", SettingsChanged: "settings:changed" }));
 
 describe("wailsBridge", () => {
   it("delegates to the generated Go bindings", async () => {
     vi.mocked(SystemService.Info).mockResolvedValue({ name: "X" } as never);
-    vi.mocked(SettingsService.Get).mockResolvedValue({ theme: Theme.ThemeDark } as never);
+    vi.mocked(SettingsService.Get).mockResolvedValue({ theme: Theme.ThemeDark, hideDockIcon: false } as never);
     vi.mocked(SettingsService.Update).mockImplementation((s) => Promise.resolve(s) as never);
 
     expect(await wailsBridge.getSystemInfo()).toEqual({ name: "X" });
-    expect(await wailsBridge.getSettings()).toEqual({ theme: Theme.ThemeDark });
-    expect(await wailsBridge.updateSettings({ theme: Theme.ThemeLight })).toEqual({ theme: Theme.ThemeLight });
+    expect(await wailsBridge.getSettings()).toEqual({ theme: Theme.ThemeDark, hideDockIcon: false });
+    expect(await wailsBridge.updateSettings({ theme: Theme.ThemeLight, hideDockIcon: false })).toEqual({ theme: Theme.ThemeLight, hideDockIcon: false });
   });
 
   it("opens external URLs through the Wails browser API", async () => {

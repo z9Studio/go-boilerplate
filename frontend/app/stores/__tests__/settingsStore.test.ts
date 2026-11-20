@@ -19,7 +19,7 @@ describe("useSettingsStore", () => {
   });
 
   it("load() pulls saved settings from the Go backend", async () => {
-    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark });
+    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark, hideDockIcon: false });
 
     await useSettingsStore.getState().load();
 
@@ -33,7 +33,7 @@ describe("useSettingsStore", () => {
     expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeLight);
     await saving;
 
-    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeLight });
+    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeLight, hideDockIcon: false });
     expect(useSettingsStore.getState().error).toBeNull();
   });
 
@@ -86,7 +86,7 @@ describe("useSettingsStore", () => {
   });
 
   it("caches the confirmed theme for the pre-paint bootstrap script", async () => {
-    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark });
+    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark, hideDockIcon: false });
     await useSettingsStore.getState().load();
     expect(JSON.parse(localStorage.getItem("app.settings")!).state.settings.theme).toBe(Theme.ThemeDark);
 
@@ -105,7 +105,7 @@ describe("useSettingsStore", () => {
   });
 
   it("receive() applies settings saved by another window without saving again", () => {
-    useSettingsStore.getState().receive({ theme: Theme.ThemeDark });
+    useSettingsStore.getState().receive({ theme: Theme.ThemeDark, hideDockIcon: false });
 
     expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeDark);
     expect(useSettingsStore.getState().saved.theme).toBe(Theme.ThemeDark);
@@ -120,12 +120,22 @@ describe("useSettingsStore", () => {
 
     const saving = useSettingsStore.getState().setTheme(Theme.ThemeLight);
     await vi.waitFor(() => expect(wailsBridge.updateSettings).toHaveBeenCalled());
-    useSettingsStore.getState().receive({ theme: Theme.ThemeDark }); // older broadcast
+    useSettingsStore.getState().receive({ theme: Theme.ThemeDark, hideDockIcon: false }); // older broadcast
     expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeLight);
 
     finish();
     await saving;
     expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeLight);
+  });
+
+  it("update() saves any field through the same queue, keeping the others", async () => {
+    vi.mocked(wailsBridge.updateSettings).mockImplementation(async (s) => s);
+    useSettingsStore.setState({ settings: { theme: Theme.ThemeDark, hideDockIcon: false }, saved: { theme: Theme.ThemeDark, hideDockIcon: false } });
+
+    await useSettingsStore.getState().update({ hideDockIcon: true });
+
+    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeDark, hideDockIcon: true });
+    expect(useSettingsStore.getState().settings.hideDockIcon).toBe(true);
   });
 });
 

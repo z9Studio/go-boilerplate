@@ -20,7 +20,7 @@ describe("SpotlightWindow (floating ⌘⇧Space panel)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useSettingsStore.setState(useSettingsStore.getInitialState(), true);
-    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark });
+    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark, hideDockIcon: false });
     vi.mocked(wailsBridge.openMain).mockResolvedValue(undefined);
     vi.mocked(wailsBridge.hideSpotlight).mockResolvedValue(undefined);
   });

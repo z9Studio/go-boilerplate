@@ -1,9 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useI18n } from "@/context/I18nContext";
 import { isEnabled } from "@/lib/features";
+import { DockSection } from "./_components/DockSection";
 import { LanguageSection } from "./_components/LanguageSection";
 import { ShortcutsSection } from "./_components/ShortcutsSection";
 import { StartupSection } from "./_components/StartupSection";
+import { UpdatesSection } from "./_components/UpdatesSection";
 import { ThemeSection } from "./_components/ThemeSection";
 
 export default function SettingsRoute() {
@@ -21,7 +23,9 @@ export default function SettingsRoute() {
         <ThemeSection />
         <LanguageSection />
         {isEnabled("launchAtLogin") && <StartupSection />}
+        <DockSection />
         <ShortcutsSection />
+        {isEnabled("updates") && <UpdatesSection />}
       </CardContent>
     </Card>
   );

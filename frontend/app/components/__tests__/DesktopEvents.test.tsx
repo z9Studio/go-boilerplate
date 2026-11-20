@@ -53,7 +53,7 @@ describe("DesktopEvents", () => {
     renderApp();
     await screen.findByText("home page");
 
-    act(() => handlers.settings!({ theme: Theme.ThemeDark }));
+    act(() => handlers.settings!({ theme: Theme.ThemeDark, hideDockIcon: false }));
 
     expect(useSettingsStore.getState().settings.theme).toBe(Theme.ThemeDark);
     expect(wailsBridge.updateSettings).not.toHaveBeenCalled();

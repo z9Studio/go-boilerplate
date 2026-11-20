@@ -25,6 +25,8 @@ type Config struct {
 	TrayIcon []byte // PNG; a black-on-transparent template image on macOS
 	Logger   *slog.Logger
 	Features features.Set // from features.json
+	// UpdateFeed is a GitHub "latest release" API URL ("" disables update checks).
+	UpdateFeed string
 }
 
 // DataDir is the per-user directory for app data: the OS config dir
@@ -48,16 +50,23 @@ func (c Config) SettingsPath() string {
 // methods are callable from JS, so each must validate its input.
 func Options(cfg Config, assets fs.FS, shell *Shell) application.Options {
 	broadcast := func(s settings.Settings) { shell.BroadcastSettings(s) }
+	services := []application.Service{
+		application.NewService(system.NewService(cfg.Name, cfg.Version)),
+		application.NewService(settings.NewService(cfg.SettingsPath(), settings.WithOnChange(broadcast))),
+		application.NewService(desktop.NewService(shell.Main, shell.Spotlight)),
+		application.NewService(startup.NewService(shell.Autostarter, AutostartFlag)),
+		// Narrow facades: only UI methods are reachable from the webview.
+		application.NewService(shell.Shortcuts.UI()),
+		application.NewService(shell.Notifier.UI()),
+		application.NewService(shell.Updates.UI()),
+	}
+	if shell.NativeNotifications != nil {
+		services = append(services, application.NewService(shell.NativeNotifications))
+	}
 	return application.Options{
-		Name:   cfg.Name,
-		Logger: cfg.Logger,
-		Services: []application.Service{
-			application.NewService(system.NewService(cfg.Name, cfg.Version)),
-			application.NewService(settings.NewService(cfg.SettingsPath(), settings.WithOnChange(broadcast))),
-			application.NewService(desktop.NewService(shell.Main, shell.Spotlight)),
-			application.NewService(startup.NewService(shell.Autostarter, AutostartFlag)),
-			application.NewService(shell.Shortcuts),
-		},
+		Name:     cfg.Name,
+		Logger:   cfg.Logger,
+		Services: services,
 		Assets: application.AssetOptions{
 			Handler: spaHandler(assets),
 		},

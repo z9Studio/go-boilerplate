@@ -34,6 +34,21 @@ static void pinTrayNextToBatteryNative(const char* cname) {
         }
     });
 }
+static void setDockBadgeNative(const char* clabel) {
+    NSString *label = [NSString stringWithUTF8String:clabel];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSApp dockTile] setBadgeLabel:([label length] ? label : nil)];
+    });
+}
+
+// Regular = Dock icon + ⌘Tab; Accessory = menu-bar/tray app only.
+static void setDockIconVisibleNative(int visible) {
+    void (^apply)(void) = ^{
+        [NSApp setActivationPolicy:(visible ? NSApplicationActivationPolicyRegular : NSApplicationActivationPolicyAccessory)];
+    };
+    if ([NSThread isMainThread]) apply(); else dispatch_async(dispatch_get_main_queue(), apply);
+}
+
 // Login items opened via SMAppService get no CLI args; the launch Apple Event
 // tells us instead (same check as kora-os).
 static int launchedAsLoginItemNative(void) {
@@ -61,3 +76,19 @@ func PinTrayNextToBattery(autosaveName string) {
 // LaunchedAsLoginItem reports whether macOS started the app as a login item.
 // Only meaningful during startup (ApplicationStarted).
 func LaunchedAsLoginItem() bool { return C.launchedAsLoginItemNative() != 0 }
+
+// SetDockBadge sets the Dock icon badge ("" clears it).
+func SetDockBadge(label string) {
+	cl := C.CString(label)
+	defer C.free(unsafe.Pointer(cl))
+	C.setDockBadgeNative(cl)
+}
+
+// SetDockIconVisible switches between a regular app and a tray-only app.
+func SetDockIconVisible(visible bool) {
+	v := 0
+	if visible {
+		v = 1
+	}
+	C.setDockIconVisibleNative(C.int(v))
+}

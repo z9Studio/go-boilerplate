@@ -197,3 +197,19 @@ func Validate(accelerator string) error {
 	}
 	return nil
 }
+
+// UI is the part of Service bound to the frontend (Start takes the OS
+// registrar and must not be callable from JS).
+type UI struct{ s *Service }
+
+// UI returns the frontend-facing facade.
+func (s *Service) UI() *UI { return &UI{s} }
+
+// List returns every action with its active shortcut.
+func (u *UI) List() []Binding { return u.s.List() }
+
+// Set rebinds an action; see Service.Set.
+func (u *UI) Set(id, accelerator string) error { return u.s.Set(id, accelerator) }
+
+// Reset restores an action's default shortcut.
+func (u *UI) Reset(id string) error { return u.s.Reset(id) }

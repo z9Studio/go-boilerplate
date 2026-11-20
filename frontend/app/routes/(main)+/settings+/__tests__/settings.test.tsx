@@ -32,7 +32,7 @@ describe("Settings route", () => {
     useStartupStore.setState(useStartupStore.getInitialState(), true);
     vi.mocked(wailsBridge.getLaunchAtLogin).mockResolvedValue(false);
     vi.mocked(wailsBridge.setLaunchAtLogin).mockResolvedValue(undefined);
-    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark });
+    vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark, hideDockIcon: false });
     vi.mocked(wailsBridge.updateSettings).mockImplementation(async (s) => s);
   });
 
@@ -48,7 +48,7 @@ describe("Settings route", () => {
 
     await userEvent.click(await screen.findByRole("radio", { name: "Light" }));
 
-    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeLight });
+    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeLight, hideDockIcon: false });
     expect(screen.getByRole("radio", { name: "Light" })).toBeChecked();
   });
 
@@ -73,7 +73,7 @@ describe("Settings route", () => {
 
   it("reads from the store instead of calling Go again (root already loaded it)", async () => {
     const mod = await import("@/routes/(main)+/settings+/_index");
-    useSettingsStore.setState({ settings: { theme: Theme.ThemeLight }, saved: { theme: Theme.ThemeLight } });
+    useSettingsStore.setState({ settings: { theme: Theme.ThemeLight, hideDockIcon: false }, saved: { theme: Theme.ThemeLight, hideDockIcon: false } });
     const Stub = createRoutesStub([
       { path: "/settings", Component: mod.default, loader: (mod as { clientLoader?: () => unknown }).clientLoader },
     ]);

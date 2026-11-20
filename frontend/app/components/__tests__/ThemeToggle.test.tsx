@@ -10,7 +10,7 @@ vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" a
 
 const prefersDark = (dark: boolean) =>
   vi.stubGlobal("matchMedia", () => ({ matches: dark, addEventListener() {}, removeEventListener() {} }));
-const setTheme = (theme: Theme) => useSettingsStore.setState({ settings: { theme }, saved: { theme } });
+const setTheme = (theme: Theme) => useSettingsStore.setState({ settings: { theme, hideDockIcon: false }, saved: { theme, hideDockIcon: false } });
 
 describe("ThemeToggle", () => {
   beforeEach(() => {
@@ -26,7 +26,7 @@ describe("ThemeToggle", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Switch to Light mode" }));
 
-    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeLight });
+    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeLight, hideDockIcon: false });
   });
 
   it("offers dark mode when the light theme is active", async () => {
@@ -36,7 +36,7 @@ describe("ThemeToggle", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Switch to Dark mode" }));
 
-    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeDark });
+    expect(wailsBridge.updateSettings).toHaveBeenCalledWith({ theme: Theme.ThemeDark, hideDockIcon: false });
     expect(screen.getByRole("button", { name: "Switch to Light mode" })).toBeInTheDocument();
   });
 });

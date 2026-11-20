@@ -18,7 +18,7 @@ vi.mock("@/context/wailsBridge", () => ({
     updateSettings: vi.fn(),
     getSystemInfo: vi.fn(),
     onNavigate: () => () => {},
-    onSettingsChanged: () => () => {},
+    onSettingsChanged: () => () => {}, setBadge: vi.fn().mockResolvedValue(undefined), onUpdateAvailable: () => () => {},
   },
 }));
 vi.mock("@/layouts/AppLayout", async (orig) => {
@@ -86,7 +86,7 @@ beforeEach(() => {
   useSettingsStore.setState(useSettingsStore.getInitialState(), true);
   useSystemStore.setState(useSystemStore.getInitialState(), true);
   useI18nStore.setState(useI18nStore.getInitialState(), true);
-  vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark });
+  vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark, hideDockIcon: false });
   vi.mocked(wailsBridge.updateSettings).mockImplementation(async (s) => s);
   vi.mocked(wailsBridge.getSystemInfo).mockResolvedValue({ name: "App", version: "1", os: "darwin", arch: "arm64" });
 });

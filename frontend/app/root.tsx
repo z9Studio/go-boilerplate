@@ -3,6 +3,7 @@ import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration }
 import { CrossWindowSync } from "@/components/CrossWindowSync";
 import { DesktopEvents } from "@/components/DesktopEvents";
 import { ExternalLinkGuard } from "@/components/ExternalLinkGuard";
+import { SystemSync } from "@/components/SystemSync";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { Toaster } from "@/components/toast/Toaster";
 import { CONTENT_SECURITY_POLICY } from "@/lib/csp";
@@ -53,6 +54,7 @@ export default function App() {
       <DesktopEvents />
       <CrossWindowSync />
       <Toaster />
+      <SystemSync />
       <Outlet />
     </>
   );

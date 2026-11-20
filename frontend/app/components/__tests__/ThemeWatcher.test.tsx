@@ -22,7 +22,7 @@ function stubPrefersDark(initial: boolean) {
 }
 
 const root = document.documentElement;
-const setTheme = (theme: Theme) => useSettingsStore.setState({ settings: { theme } });
+const setTheme = (theme: Theme) => useSettingsStore.setState({ settings: { theme, hideDockIcon: false } });
 
 describe("ThemeWatcher", () => {
   beforeEach(() => useSettingsStore.setState(useSettingsStore.getInitialState(), true));
