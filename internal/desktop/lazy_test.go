@@ -240,3 +240,15 @@ func TestWindowHiddenByTheOSIsStillDestroyedWhenIdle(t *testing.T) {
 		t.Fatalf("destroyed=%v releases=%d, want destroyed and memory released", h.created[0].destroyed, h.releases)
 	}
 }
+
+func TestHideReleasesMemoryOnceEvenWhenTheHideEventFollows(t *testing.T) {
+	h := newHarness(LazyOptions{DestroyWhenHiddenAfter: 3 * time.Minute})
+	h.lazy.Show("")
+
+	h.lazy.Hide()
+	h.lazy.Hidden() // the window's own hide event arrives afterwards
+
+	if h.releases != 1 {
+		t.Fatalf("releases = %d, want 1", h.releases)
+	}
+}

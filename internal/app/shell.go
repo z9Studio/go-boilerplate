@@ -10,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/luviaGroup/go-boilerplate/internal/desktop"
+	"github.com/luviaGroup/go-boilerplate/internal/settings"
 	"github.com/luviaGroup/go-boilerplate/internal/startup"
 )
 
@@ -41,16 +42,26 @@ type Shell struct {
 // Attach and the first Show.
 func NewShell(cfg Config) *Shell {
 	s := &Shell{cfg: cfg}
-	s.Main = desktop.NewLazy(s.newMainWindow, desktop.LazyOptions{
-		DestroyWhenMinimisedAfter: 2 * time.Minute,
-		TrimMemoryAfterBlur:       45 * time.Second,
-		ReleaseMemory:             func() { desktop.ReleaseMemory(nil) },
-	})
+	s.Main = desktop.NewLazy(s.newMainWindow, mainWindowLifecycle(runtime.GOOS))
 	s.Spotlight = desktop.NewLazy(s.newSpotlightWindow, desktop.LazyOptions{
 		DestroyWhenHiddenAfter: 3 * time.Minute,
 		ReleaseMemory:          func() { desktop.ReleaseMemory(nil) },
 	})
 	return s
+}
+
+// mainWindowLifecycle is the main window's memory policy. Destroying a
+// minimised window is macOS-only (kora-os): on Windows/Linux its taskbar
+// button would vanish and the user would lose their page state.
+func mainWindowLifecycle(goos string) desktop.LazyOptions {
+	opts := desktop.LazyOptions{
+		TrimMemoryAfterBlur: 45 * time.Second,
+		ReleaseMemory:       func() { desktop.ReleaseMemory(nil) },
+	}
+	if goos == "darwin" {
+		opts.DestroyWhenMinimisedAfter = 2 * time.Minute
+	}
+	return opts
 }
 
 // Attach binds the shell to the running app: tray, shortcuts, dock reopen,
@@ -74,6 +85,21 @@ func (s *Shell) Attach(app *application.App) {
 	app.Event.OnApplicationEvent(events.Mac.ApplicationShouldHandleReopen, func(*application.ApplicationEvent) {
 		s.Main.Show("")
 	})
+}
+
+// prefersDark resolves the saved theme ("system" → OS appearance) before a
+// window exists, so its background colour matches the first painted frame.
+func (s *Shell) prefersDark() bool {
+	saved, err := settings.NewService(s.cfg.SettingsPath()).Get()
+	if err == nil {
+		switch saved.Theme {
+		case settings.ThemeDark:
+			return true
+		case settings.ThemeLight:
+			return false
+		}
+	}
+	return s.app != nil && s.app.Env.IsDarkMode()
 }
 
 // trayAutosaveName is the per-app key macOS uses to remember the tray position.
@@ -167,12 +193,14 @@ func (s *Shell) newMainWindow(url string) desktop.Window {
 	if url == "" {
 		url = "/"
 	}
-	opts := MainWindow(s.cfg)
+	opts := MainWindow(s.cfg, runtime.GOOS, s.prefersDark())
 	opts.URL = url
 	opts.KeyBindings = map[string]func(application.Window){
 		"CmdOrCtrl+W": func(application.Window) { s.Main.Destroy() },
 	}
 	win := &wailsWindow{w: s.app.Window.NewWithOptions(opts)}
+	// Opened from the tray/shortcut while another app is active: bring it forward.
+	win.w.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { win.Focus() })
 
 	// User closes the window: keep running in the tray, but free the webview.
 	win.w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
@@ -218,6 +246,13 @@ func (s *Shell) newSpotlightWindow(string) desktop.Window {
 		},
 	})
 	win := &wailsWindow{w: w, placeTopCentre: true}
+	// First open: WebView2 isn't ready when Show/Focus run, so focus again
+	// once it is, or the search box would not receive keystrokes.
+	w.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
+		if s.Spotlight.Visible() {
+			win.Focus()
+		}
+	})
 
 	w.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if s.Spotlight.Owns(win) {
@@ -251,8 +286,14 @@ func (x *wailsWindow) Show() {
 	}
 	x.w.Show()
 }
+
+// Focus asks Wails for focus, then forces the window to the foreground where
+// the OS would otherwise refuse (Windows when another app is active).
+func (x *wailsWindow) Focus() {
+	x.w.Focus()
+	desktop.BringToFront(x.w.NativeWindow())
+}
 func (x *wailsWindow) Hide()           { x.w.Hide() }
-func (x *wailsWindow) Focus()          { x.w.Focus() }
 func (x *wailsWindow) IsVisible() bool { return x.w.IsVisible() }
 
 func (x *wailsWindow) Navigate(path string) { x.w.EmitEvent(EventNavigate, path) }

@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { useNavigate } from "react-router";
 import { APP_NAME } from "@/lib/brand";
+import { formatShortcut, usePlatform } from "@/lib/platform";
 import { SpotlightPalette } from "./SpotlightPalette";
 import { useSpotlightStore } from "./spotlightStore";
 import type { SpotlightHost } from "./spotlightTypes";
@@ -31,6 +32,7 @@ function OpenDialog() {
   const close = useSpotlightStore((s) => s.close);
   const host = useMemo<SpotlightHost>(() => ({ navigate: (path) => navigate(path), close }), [navigate, close]);
   const commands = useSpotlightCommands(host);
+  const platform = usePlatform();
 
   return (
     <Dialog.Root open onOpenChange={(open) => !open && close()}>
@@ -44,7 +46,7 @@ function OpenDialog() {
             host={host}
             commands={commands}
             title={`${APP_NAME} Spotlight`}
-            shortcutHint="⌘K"
+            shortcutHint={formatShortcut("Mod+K", platform)}
             className="max-h-[70vh] [&_[role=listbox]]:max-h-[380px]"
           />
         </Dialog.Popup>

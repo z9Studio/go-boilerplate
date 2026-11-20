@@ -1,4 +1,4 @@
-//go:build !darwin
+//go:build !darwin && !windows
 
 package desktop
 
@@ -15,3 +15,6 @@ func PlaceTopCentre(unsafe.Pointer, int, int, int) bool { return false }
 
 // KeepPanelOnDeactivate is macOS-only (NSPanel behaviour).
 func KeepPanelOnDeactivate(unsafe.Pointer) {}
+
+// BringToFront is a no-op where the window manager already honours focus requests.
+func BringToFront(unsafe.Pointer) {}

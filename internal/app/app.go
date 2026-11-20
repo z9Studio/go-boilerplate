@@ -64,25 +64,51 @@ func Options(cfg Config, assets fs.FS, shell *Shell) application.Options {
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) { shell.Main.Show("") },
 		},
 		// The app lives in the tray: closing the last window must not quit.
-		Mac:     application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: false},
-		Windows: application.WindowsOptions{DisableQuitOnLastWindowClosed: true},
-		Linux:   application.LinuxOptions{DisableQuitOnLastWindowClosed: true},
+		Mac: application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: false},
+		Windows: application.WindowsOptions{
+			DisableQuitOnLastWindowClosed: true,
+			// Keep WebView2's cache with the app's data (not %APPDATA%\<exe>).
+			WebviewUserDataPath: filepath.Join(cfg.DataDir, "webview2"),
+			// kora-os RAM tuning: cap renderer processes, drop Edge extras.
+			AdditionalBrowserArgs: []string{
+				"--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate",
+				"--disable-background-networking",
+				"--disable-sync",
+				"--renderer-process-limit=2",
+			},
+		},
+		Linux: application.LinuxOptions{DisableQuitOnLastWindowClosed: true},
 	}
 }
 
 // MainWindow describes the primary window (created on demand by Shell).
-func MainWindow(cfg Config) application.WebviewWindowOptions {
+// On macOS it keeps the native traffic lights over a hidden-inset title bar;
+// on Windows/Linux it is frameless and the web title bar draws the window
+// controls (kora-os). The background matches the theme so the first frame
+// never flashes the wrong colour.
+func MainWindow(cfg Config, goos string, dark bool) application.WebviewWindowOptions {
+	bg, theme := application.NewRGB(255, 255, 255), application.Light
+	if dark {
+		bg, theme = application.NewRGB(10, 10, 10), application.Dark
+	}
 	return application.WebviewWindowOptions{
-		Name:      "main",
-		Title:     cfg.Name,
-		Width:     1100,
-		Height:    720,
-		MinWidth:  800,
-		MinHeight: 500,
+		Name:             "main",
+		Title:            cfg.Name,
+		Width:            1100,
+		Height:           720,
+		MinWidth:         800,
+		MinHeight:        500,
+		Frameless:        goos != "darwin",
+		BackgroundColour: bg,
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 48,
 			Backdrop:                application.MacBackdropTranslucent,
 			TitleBar:                application.MacTitleBarHiddenInset,
+		},
+		Windows: application.WindowsWindow{
+			DisableMenu:            true,
+			NonClientRegionSupport: true, // native hit-testing for the CSS drag region
+			Theme:                  theme,
 		},
 		URL: "/",
 	}

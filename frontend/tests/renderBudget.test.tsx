@@ -13,7 +13,7 @@ const themeSection = vi.hoisted(() => ({ n: 0 }));
 const langSection = vi.hoisted(() => ({ n: 0 }));
 
 vi.mock("@/context/wailsBridge", () => ({
-  wailsBridge: {
+  wailsBridge: { platform: () => "mac" as const,
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
     getSystemInfo: vi.fn(),

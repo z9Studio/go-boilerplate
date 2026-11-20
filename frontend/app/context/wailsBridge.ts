@@ -1,4 +1,4 @@
-import { Browser, Events } from "@wailsio/runtime";
+import { Browser, Events, System, Window } from "@wailsio/runtime";
 import { Service as DesktopService } from "@bindings/desktop";
 import { AppNavigate, SettingsChanged } from "@bindings/events";
 import { Service as SettingsService, type Settings } from "@bindings/settings";
@@ -19,6 +19,15 @@ export const wailsBridge = {
   setLaunchAtLogin: (on: boolean): Promise<void> => StartupService.SetLaunchAtLogin(on),
   /** Opens a URL in the user's default browser / mail client. */
   openExternal: (url: string): Promise<void> => Browser.OpenURL(url),
+
+  /** Host OS, read from the environment Wails injects (synchronous). */
+  platform: (): "mac" | "windows" | "linux" => (System.IsMac() ? "mac" : System.IsWindows() ? "windows" : "linux"),
+
+  /** Frameless window controls (Windows/Linux title bar). Close keeps the app in the tray. */
+  windowMinimise: (): Promise<void> => Window.Minimise(),
+  windowToggleMaximise: (): Promise<void> => Window.ToggleMaximise(),
+  windowIsMaximised: (): Promise<boolean> => Window.IsMaximised(),
+  windowClose: (): Promise<void> => Window.Close(),
 
   /** Spotlight → main window: shows (or creates) the main window at an in-app path. */
   openMain: (path: string): Promise<void> => DesktopService.OpenMain(path),

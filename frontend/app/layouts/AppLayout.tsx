@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 import { useI18n } from "@/context/I18nContext";
 import { buttonVariants } from "@/components/ui/button";
 import { SpotlightDialog } from "@/components/spotlight/SpotlightDialog";
+import { APP_NAME } from "@/lib/brand";
+import { usePlatform } from "@/lib/platform";
 import { TitleBar } from "./TitleBar";
 
 const NAV_ITEMS = [
@@ -13,12 +15,15 @@ const NAV_ITEMS = [
 
 export function AppLayout() {
   const { t } = useI18n();
+  const platform = usePlatform();
 
   return (
     <div className="flex h-screen bg-background text-foreground">
       <aside className="flex w-56 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
-        {/* Space for the macOS traffic lights; dragging here moves the window. */}
-        <div className="h-12 shrink-0 [--wails-draggable:drag]" />
+        {/* macOS: room for the traffic lights. Windows/Linux: app name. Both drag the window. */}
+        <div className="drag-region flex h-12 shrink-0 items-center px-5 text-sm font-semibold">
+          {platform !== "mac" && APP_NAME}
+        </div>
         <nav className="grid gap-1 px-3">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink

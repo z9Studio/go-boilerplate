@@ -3,6 +3,7 @@ import { CrossWindowSync } from "@/components/CrossWindowSync";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { wailsBridge } from "@/context/wailsBridge";
 import { APP_NAME } from "@/lib/brand";
+import { formatShortcut, usePlatform } from "@/lib/platform";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { SpotlightPalette } from "./SpotlightPalette";
 import type { SpotlightHost } from "./spotlightTypes";
@@ -41,11 +42,12 @@ export function SpotlightWindow() {
 
 function SpotlightCard() {
   const commands = useSpotlightCommands(HOST);
+  const platform = usePlatform();
   return (
     // Padding leaves room for the card shadow inside the transparent window.
     <div className="flex h-screen items-start justify-center p-5">
       <div className="flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-spotlight-bg shadow-spotlight dark:border-white/10">
-        <SpotlightPalette host={HOST} commands={commands} title={`${APP_NAME} Spotlight`} shortcutHint="⌘⇧Space" />
+        <SpotlightPalette host={HOST} commands={commands} title={`${APP_NAME} Spotlight`} shortcutHint={formatShortcut("Mod+Shift+Space", platform)} />
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ExternalLinkGuard } from "@/components/ExternalLinkGuard";
 import { wailsBridge } from "@/context/wailsBridge";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { openExternal: vi.fn() } }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const, openExternal: vi.fn() } }));
 
 function renderLinks() {
   render(

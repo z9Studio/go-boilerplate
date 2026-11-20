@@ -49,7 +49,8 @@ func main() {
 	}
 	defer flushLog()
 	slog.SetDefault(log)
-	cfg.Logger = log
+	// Wails logs every asset request at Info; keep only its warnings and errors.
+	cfg.Logger = logger.AtLeast(log, slog.LevelWarn)
 	log.Info("starting", "app", appName, "version", version)
 
 	if err := run(cfg); err != nil {

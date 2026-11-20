@@ -77,3 +77,26 @@ func (f fanout) WithGroup(name string) slog.Handler {
 	}
 	return out
 }
+
+// AtLeast returns a logger sharing log's outputs but dropping records below
+// min — e.g. Wails' per-request asset logs, which would flood the file at Info.
+func AtLeast(log *slog.Logger, min slog.Level) *slog.Logger {
+	return slog.New(minLevel{log.Handler(), min})
+}
+
+type minLevel struct {
+	slog.Handler
+	min slog.Level
+}
+
+func (m minLevel) Enabled(ctx context.Context, l slog.Level) bool {
+	return l >= m.min && m.Handler.Enabled(ctx, l)
+}
+
+func (m minLevel) WithAttrs(attrs []slog.Attr) slog.Handler {
+	return minLevel{m.Handler.WithAttrs(attrs), m.min}
+}
+
+func (m minLevel) WithGroup(name string) slog.Handler {
+	return minLevel{m.Handler.WithGroup(name), m.min}
+}

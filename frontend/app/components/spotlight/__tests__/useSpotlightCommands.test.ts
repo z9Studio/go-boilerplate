@@ -8,7 +8,7 @@ import { useI18nStore } from "@/context/I18nContext";
 import { useNotificationStore } from "@/stores/notificationStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { updateSettings: vi.fn() } }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const, updateSettings: vi.fn() } }));
 
 const host = { navigate: vi.fn(), close: vi.fn() };
 const commands = () => renderHook(() => useSpotlightCommands(host)).result;

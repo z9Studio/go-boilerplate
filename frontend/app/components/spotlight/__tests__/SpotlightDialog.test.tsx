@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotlightDialog } from "@/components/spotlight/SpotlightDialog";
 import { useSpotlightStore } from "@/components/spotlight/spotlightStore";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { updateSettings: vi.fn() } }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const, updateSettings: vi.fn() } }));
 
 function renderApp() {
   const Stub = createRoutesStub([

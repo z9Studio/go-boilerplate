@@ -4,7 +4,7 @@ import { Theme } from "@bindings/settings";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { useSettingsStore } from "@/stores/settingsStore";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: {} }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const,} }));
 
 /** Minimal controllable stand-in for window.matchMedia (absent in jsdom). */
 function stubPrefersDark(initial: boolean) {

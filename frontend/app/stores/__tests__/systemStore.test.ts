@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { wailsBridge } from "@/context/wailsBridge";
 import { useSystemStore } from "@/stores/systemStore";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { getSystemInfo: vi.fn() } }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const, getSystemInfo: vi.fn() } }));
 
 const INFO = { name: "Go Boilerplate", version: "1.2.3", os: "darwin", arch: "arm64" };
 

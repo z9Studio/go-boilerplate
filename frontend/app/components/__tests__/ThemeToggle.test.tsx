@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { wailsBridge } from "@/context/wailsBridge";
 import { useSettingsStore } from "@/stores/settingsStore";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { updateSettings: vi.fn() } }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const, updateSettings: vi.fn() } }));
 
 const prefersDark = (dark: boolean) =>
   vi.stubGlobal("matchMedia", () => ({ matches: dark, addEventListener() {}, removeEventListener() {} }));

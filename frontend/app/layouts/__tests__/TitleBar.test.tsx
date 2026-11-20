@@ -2,13 +2,31 @@ import { render, screen } from "@testing-library/react";
 import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { TitleBar } from "@/layouts/TitleBar";
+import { wailsBridge } from "@/context/wailsBridge";
+import { beforeEach } from "vitest";
+import { fireEvent } from "@testing-library/react";
 import { useSpotlightStore } from "@/components/spotlight/spotlightStore";
 import userEvent from "@testing-library/user-event";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { updateSettings: vi.fn() } }));
+const platform = vi.hoisted(() => ({ current: "mac" as "mac" | "windows" | "linux" }));
+vi.mock("@/context/wailsBridge", () => ({
+  wailsBridge: {
+    updateSettings: vi.fn(),
+    platform: () => platform.current,
+    windowMinimise: vi.fn(),
+    windowToggleMaximise: vi.fn(),
+    windowIsMaximised: vi.fn().mockResolvedValue(false),
+    windowClose: vi.fn(),
+  },
+}));
 vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 
 describe("TitleBar", () => {
+  beforeEach(() => {
+    platform.current = "mac";
+    vi.mocked(wailsBridge.windowToggleMaximise).mockClear();
+  });
+
   it("has language, theme, settings and notification controls", async () => {
     const Stub = createRoutesStub([{ path: "/", Component: TitleBar }]);
     render(<Stub />);
@@ -26,6 +44,35 @@ describe("TitleBar", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Search" }));
 
     expect(useSpotlightStore.getState().isOpen).toBe(true);
+  });
+
+  it("draws window controls and maximises on double-click on Windows", async () => {
+    platform.current = "windows";
+    const Stub = createRoutesStub([{ path: "/", Component: TitleBar }]);
+    render(<Stub />);
+
+    expect(await screen.findByRole("button", { name: "Minimize" })).toBeInTheDocument();
+    fireEvent.doubleClick(screen.getByRole("banner"));
+
+    expect(wailsBridge.windowToggleMaximise).toHaveBeenCalled();
+  });
+
+  it("leaves window chrome to macOS", async () => {
+    const Stub = createRoutesStub([{ path: "/", Component: TitleBar }]);
+    render(<Stub />);
+
+    await screen.findByRole("button", { name: "Search" });
+    expect(screen.queryByRole("button", { name: "Minimize" })).not.toBeInTheDocument();
+    fireEvent.doubleClick(screen.getByRole("banner"));
+    expect(wailsBridge.windowToggleMaximise).not.toHaveBeenCalled();
+  });
+
+  it("shows the platform's shortcut in the search tooltip label", async () => {
+    platform.current = "windows";
+    const Stub = createRoutesStub([{ path: "/", Component: TitleBar }]);
+    render(<Stub />);
+
+    expect(await screen.findByRole("button", { name: "Search" })).toHaveAttribute("data-shortcut", "Ctrl+K");
   });
 });
 

@@ -135,3 +135,6 @@ func PlaceTopCentre(nativeWindow unsafe.Pointer, width, height, top int) bool {
 	C.placeTopCentreNative(nativeWindow, C.int(width), C.int(height), C.int(top))
 	return true
 }
+
+// BringToFront is handled by Wails' panel show/focus on macOS.
+func BringToFront(unsafe.Pointer) {}

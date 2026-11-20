@@ -3,7 +3,7 @@ import { wailsBridge } from "@/context/wailsBridge";
 import { useStartupStore } from "@/stores/startupStore";
 
 vi.mock("@/context/wailsBridge", () => ({
-  wailsBridge: { getLaunchAtLogin: vi.fn(), setLaunchAtLogin: vi.fn() },
+  wailsBridge: { platform: () => "mac" as const, getLaunchAtLogin: vi.fn(), setLaunchAtLogin: vi.fn() },
 }));
 
 describe("useStartupStore", () => {

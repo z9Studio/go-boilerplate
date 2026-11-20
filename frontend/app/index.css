@@ -145,3 +145,19 @@
     display: none;
   }
 }
+
+/*
+ * Window drag regions. --wails-draggable drives Wails on macOS/Linux;
+ * app-region is what WebView2's NonClientRegionSupport hit-tests on Windows
+ * (snap, double-click, system menu). Interactive children opt out.
+ */
+@utility drag-region {
+  --wails-draggable: drag;
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+@utility no-drag {
+  --wails-draggable: no-drag;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}

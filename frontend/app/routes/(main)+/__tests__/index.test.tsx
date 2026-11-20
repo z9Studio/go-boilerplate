@@ -5,7 +5,7 @@ import { wailsBridge } from "@/context/wailsBridge";
 import { useSystemStore } from "@/stores/systemStore";
 import IndexRoute, { clientLoader } from "@/routes/(main)+/_index";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { getSystemInfo: vi.fn() } }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const, getSystemInfo: vi.fn() } }));
 
 describe("Index route", () => {
   beforeEach(() => {

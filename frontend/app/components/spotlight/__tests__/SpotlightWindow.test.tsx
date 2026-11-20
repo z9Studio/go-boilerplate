@@ -7,7 +7,7 @@ import { wailsBridge } from "@/context/wailsBridge";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 vi.mock("@/context/wailsBridge", () => ({
-  wailsBridge: {
+  wailsBridge: { platform: () => "mac" as const,
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
     openMain: vi.fn(),

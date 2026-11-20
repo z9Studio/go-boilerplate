@@ -4,6 +4,7 @@ import { Theme } from "@bindings/settings";
 import { useI18n } from "@/context/I18nContext";
 import { useColorScheme } from "@/hooks/useColorScheme";
 import { LOCALE_OPTIONS } from "@/lib/locales";
+import { formatShortcut, usePlatform } from "@/lib/platform";
 import { selectUnreadCount, useNotificationStore } from "@/stores/notificationStore";
 import { useSettingsStore } from "@/stores/settingsStore";
 import type { SpotlightCommand, SpotlightHost } from "./spotlightTypes";
@@ -15,6 +16,7 @@ export function useSpotlightCommands(host: SpotlightHost): SpotlightCommand[] {
   const setTheme = useSettingsStore((s) => s.setTheme);
   const unread = useNotificationStore(selectUnreadCount);
   const markAllAsRead = useNotificationStore((s) => s.markAllAsRead);
+  const platform = usePlatform();
 
   return useMemo(() => {
     const go = t("Go to");
@@ -39,7 +41,7 @@ export function useSpotlightCommands(host: SpotlightHost): SpotlightCommand[] {
         description: t("Theme, language and preferences"),
         icon: IconSettings,
         tone: "zinc",
-        badge: "⌘,",
+        badge: formatShortcut("Mod+,", platform),
         keywords: ["settings", "preferences", "options", "config"],
         run: () => host.navigate("/settings"),
       },
@@ -81,5 +83,5 @@ export function useSpotlightCommands(host: SpotlightHost): SpotlightCommand[] {
       });
     }
     return commands;
-  }, [t, locale, setLocale, isDark, setTheme, unread, markAllAsRead, host]);
+  }, [t, locale, setLocale, isDark, setTheme, unread, markAllAsRead, host, platform]);
 }

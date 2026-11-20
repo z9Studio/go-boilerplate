@@ -23,6 +23,11 @@ linters:
     rules:
       - path: _test\.go
         linters: [gosec, noctx, bodyclose, errcheck]
+      # Win32 syscalls need unsafe pointers (G103), and int32→uintptr casts are
+      # the intended two's-complement marshalling of signed coordinates (G115).
+      - path: _windows\.go
+        linters: [gosec]
+        text: "G103|G115"
 
 formatters:
   enable:

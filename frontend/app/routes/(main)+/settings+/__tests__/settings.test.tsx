@@ -10,7 +10,7 @@ import { useStartupStore } from "@/stores/startupStore";
 import SettingsRoute from "@/routes/(main)+/settings+/_index";
 
 vi.mock("@/context/wailsBridge", () => ({
-  wailsBridge: {
+  wailsBridge: { platform: () => "mac" as const,
     getSettings: vi.fn(),
     updateSettings: vi.fn(),
     getLaunchAtLogin: vi.fn(),

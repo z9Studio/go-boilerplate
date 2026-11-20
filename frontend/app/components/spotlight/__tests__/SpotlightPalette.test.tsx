@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotlightPalette } from "@/components/spotlight/SpotlightPalette";
 import type { SpotlightCommand } from "@/components/spotlight/spotlightTypes";
 
-vi.mock("@/context/wailsBridge", () => ({ wailsBridge: {} }));
+vi.mock("@/context/wailsBridge", () => ({ wailsBridge: { platform: () => "mac" as const,} }));
 
 const run = { home: vi.fn(), settings: vi.fn(), toggle: vi.fn() };
 const commands = (darkOn = false): SpotlightCommand[] => [

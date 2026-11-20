@@ -53,6 +53,7 @@ type Lazy struct {
 
 	mu        sync.Mutex
 	win       Window
+	hidden    bool  // already hidden: Hide/Hidden release memory only once
 	destroyIn Timer // pending destroy (hidden / minimised)
 	trimIn    Timer // pending memory trim (blurred)
 }
@@ -76,6 +77,7 @@ func NewLazy(create func(url string) Window, opts LazyOptions) *Lazy {
 func (l *Lazy) Show(url string) {
 	l.mu.Lock()
 	stop(&l.destroyIn)
+	l.hidden = false
 	win, created := l.win, false
 	if win == nil {
 		win, created = l.create(url), true
@@ -94,10 +96,11 @@ func (l *Lazy) Show(url string) {
 func (l *Lazy) Hide() {
 	l.mu.Lock()
 	win := l.win
-	if win == nil {
+	if win == nil || l.hidden {
 		l.mu.Unlock()
 		return
 	}
+	l.hidden = true
 	l.armDestroy(win, l.opts.DestroyWhenHiddenAfter)
 	l.mu.Unlock()
 
@@ -110,10 +113,11 @@ func (l *Lazy) Hide() {
 // memory and schedules destruction, so no hide path can leak a webview.
 func (l *Lazy) Hidden() {
 	l.mu.Lock()
-	if l.win == nil {
+	if l.win == nil || l.hidden {
 		l.mu.Unlock()
 		return
 	}
+	l.hidden = true
 	l.armDestroy(l.win, l.opts.DestroyWhenHiddenAfter)
 	l.mu.Unlock()
 
@@ -214,6 +218,7 @@ func (l *Lazy) armDestroy(win Window, after time.Duration) {
 func (l *Lazy) detachLocked() Window {
 	win := l.win
 	l.win = nil
+	l.hidden = false
 	stop(&l.destroyIn)
 	stop(&l.trimIn)
 	return win

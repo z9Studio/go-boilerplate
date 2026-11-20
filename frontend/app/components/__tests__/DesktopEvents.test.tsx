@@ -9,7 +9,7 @@ import { useSettingsStore } from "@/stores/settingsStore";
 const handlers = vi.hoisted(() => ({ navigate: undefined as ((p: string) => void) | undefined, settings: undefined as ((s: unknown) => void) | undefined }));
 const off = vi.hoisted(() => vi.fn());
 vi.mock("@/context/wailsBridge", () => ({
-  wailsBridge: {
+  wailsBridge: { platform: () => "mac" as const,
     updateSettings: vi.fn(),
     onNavigate: (cb: (p: string) => void) => ((handlers.navigate = cb), off),
     onSettingsChanged: (cb: (s: unknown) => void) => ((handlers.settings = cb), off),
