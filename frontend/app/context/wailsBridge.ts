@@ -2,6 +2,7 @@ import { Browser, Events, System, Window } from "@wailsio/runtime";
 import { Service as DesktopService } from "@bindings/desktop";
 import { AppNavigate, SettingsChanged } from "@bindings/events";
 import { Service as SettingsService, type Settings } from "@bindings/settings";
+import { Service as ShortcutsService, type Binding } from "@bindings/shortcuts";
 import { Service as StartupService } from "@bindings/startup";
 import { Service as SystemService, type Info } from "@bindings/system";
 
@@ -17,6 +18,10 @@ export const wailsBridge = {
   /** Launch at login (OS login item). */
   getLaunchAtLogin: (): Promise<boolean> => StartupService.LaunchAtLogin(),
   setLaunchAtLogin: (on: boolean): Promise<void> => StartupService.SetLaunchAtLogin(on),
+  /** System-wide shortcuts (rebindable, persisted by Go). */
+  listShortcuts: (): Promise<Binding[]> => ShortcutsService.List(),
+  setShortcut: (id: string, accelerator: string): Promise<void> => ShortcutsService.Set(id, accelerator),
+  resetShortcut: (id: string): Promise<void> => ShortcutsService.Reset(id),
   /** Opens a URL in the user's default browser / mail client. */
   openExternal: (url: string): Promise<void> => Browser.OpenURL(url),
 

@@ -8,8 +8,9 @@ import (
 	"io/fs"
 	"log/slog"
 	"os"
-	"path/filepath"
 	"sync"
+
+	"github.com/luviaGroup/go-boilerplate/internal/fsutil"
 )
 
 // Theme is the UI color scheme preference.
@@ -122,36 +123,8 @@ func (s *Service) save(next Settings) error {
 	if err != nil {
 		return fmt.Errorf("encode settings: %w", err)
 	}
-	if err := writeFileAtomic(s.path, data); err != nil {
+	if err := fsutil.WriteFileAtomic(s.path, data); err != nil {
 		return fmt.Errorf("write settings: %w", err)
 	}
 	return nil
-}
-
-// writeFileAtomic writes data to a temp file and renames it over path,
-// so a crash never leaves a half-written settings file behind.
-func writeFileAtomic(path string, data []byte) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return err
-	}
-	tmp, err := os.CreateTemp(dir, ".settings-*.json")
-	if err != nil {
-		return err
-	}
-	// Best-effort cleanup of the temp file; after a successful rename it no
-	// longer exists, so the "not found" error here is expected and ignored.
-	defer func() { _ = os.Remove(tmp.Name()) }()
-
-	if _, err := tmp.Write(data); err != nil {
-		return errors.Join(err, tmp.Close())
-	}
-	// Flush to disk before the rename, or a power loss can leave an empty file.
-	if err := tmp.Sync(); err != nil {
-		return errors.Join(err, tmp.Close())
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp.Name(), path)
 }

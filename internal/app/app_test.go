@@ -10,6 +10,7 @@ import (
 	"github.com/luviaGroup/go-boilerplate/internal/app"
 	"github.com/luviaGroup/go-boilerplate/internal/desktop"
 	"github.com/luviaGroup/go-boilerplate/internal/settings"
+	"github.com/luviaGroup/go-boilerplate/internal/shortcuts"
 	"github.com/luviaGroup/go-boilerplate/internal/startup"
 	"github.com/luviaGroup/go-boilerplate/internal/system"
 )
@@ -22,7 +23,7 @@ func TestOptionsBindsFrontendServices(t *testing.T) {
 	if opts.Name != "Demo" {
 		t.Fatalf("Name = %q, want %q", opts.Name, "Demo")
 	}
-	var gotSystem, gotSettings, gotDesktop, gotStartup bool
+	var gotSystem, gotSettings, gotDesktop, gotStartup, gotShortcuts bool
 	for _, svc := range opts.Services {
 		switch svc.Instance().(type) {
 		case *system.Service:
@@ -33,9 +34,11 @@ func TestOptionsBindsFrontendServices(t *testing.T) {
 			gotDesktop = true
 		case *startup.Service:
 			gotStartup = true
+		case *shortcuts.Service:
+			gotShortcuts = true
 		}
 	}
-	if !gotSystem || !gotSettings || !gotDesktop || !gotStartup {
+	if !gotSystem || !gotSettings || !gotDesktop || !gotStartup || !gotShortcuts {
 		t.Fatalf("services bound: system=%v settings=%v desktop=%v startup=%v, want all", gotSystem, gotSettings, gotDesktop, gotStartup)
 	}
 }

@@ -56,6 +56,7 @@ func Options(cfg Config, assets fs.FS, shell *Shell) application.Options {
 			application.NewService(settings.NewService(cfg.SettingsPath(), settings.WithOnChange(broadcast))),
 			application.NewService(desktop.NewService(shell.Main, shell.Spotlight)),
 			application.NewService(startup.NewService(shell.Autostarter, AutostartFlag)),
+			application.NewService(shell.Shortcuts),
 		},
 		Assets: application.AssetOptions{
 			Handler: spaHandler(assets),

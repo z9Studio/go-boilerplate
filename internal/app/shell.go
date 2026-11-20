@@ -2,6 +2,7 @@ package app
 
 import (
 	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/luviaGroup/go-boilerplate/internal/desktop"
 	"github.com/luviaGroup/go-boilerplate/internal/settings"
+	"github.com/luviaGroup/go-boilerplate/internal/shortcuts"
 	"github.com/luviaGroup/go-boilerplate/internal/startup"
 )
 
@@ -36,6 +38,7 @@ type Shell struct {
 	app       *application.App
 	Main      *desktop.Lazy
 	Spotlight *desktop.Lazy
+	Shortcuts *shortcuts.Service
 }
 
 // NewShell prepares the window lifecycles; nothing native is created until
@@ -47,6 +50,11 @@ func NewShell(cfg Config) *Shell {
 		DestroyWhenHiddenAfter: 3 * time.Minute,
 		ReleaseMemory:          func() { desktop.ReleaseMemory(nil) },
 	})
+	actions := []shortcuts.Action{{ID: "showApp", Default: ShortcutMainWindow, Run: func() { s.Main.Show("") }}}
+	if cfg.Features.Enabled("spotlight") {
+		actions = append([]shortcuts.Action{{ID: "spotlight", Default: ShortcutSpotlight, Run: s.Spotlight.Toggle}}, actions...)
+	}
+	s.Shortcuts = shortcuts.NewService(filepath.Join(cfg.DataDir, "shortcuts.json"), actions)
 	return s
 }
 
@@ -181,16 +189,9 @@ func (a wailsAutostart) Enable(args []string) error {
 func (a wailsAutostart) Disable() error           { return a.m.Disable() }
 func (a wailsAutostart) IsEnabled() (bool, error) { return a.m.IsEnabled() }
 
+// setupShortcuts registers the user's (or default) global shortcuts.
 func (s *Shell) setupShortcuts() {
-	register := func(accel string, fn func()) {
-		if err := s.app.GlobalShortcut.Register(accel, fn); err != nil {
-			s.app.Logger.Warn("global shortcut unavailable", "shortcut", accel, "error", err)
-		}
-	}
-	if s.cfg.Features.Enabled("spotlight") {
-		register(ShortcutSpotlight, s.Spotlight.Toggle)
-	}
-	register(ShortcutMainWindow, func() { s.Main.Show("") })
+	s.Shortcuts.Start(s.app.GlobalShortcut)
 }
 
 func (s *Shell) newMainWindow(url string) desktop.Window {
