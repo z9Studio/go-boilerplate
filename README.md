@@ -9,13 +9,22 @@ Desktop app starter: **Wails 3** (Go) + **React Router 8** (framework mode, SPA)
 
 ## Commands
 
-| Command          | What it does                                         |
-| ---------------- | ---------------------------------------------------- |
-| `wails3 dev`     | Run with hot reload (Go + Vite)                      |
-| `wails3 build`   | Production binary in `bin/`                          |
-| `wails3 package` | Platform bundle (`.app`, installer, …)               |
-| `wails3 task test` | Go tests + Vitest                                  |
-| `cd frontend && pnpm typecheck` | Route typegen + `tsc`                 |
+Run `make` to list everything. The usual ones:
+
+| Command                 | What it does                                          |
+| ----------------------- | ----------------------------------------------------- |
+| `make install`          | Install frontend dependencies                         |
+| `make dev`              | Run with hot reload (Go + Vite)                       |
+| `make build`            | Production binary in `bin/`                           |
+| `make package`          | Platform bundle (`.app`, installer, AppImage)         |
+| `make test`             | Go tests (race detector) + Vitest                     |
+| `make check`            | lint + typecheck + tests + vulnerability scans (CI)   |
+| `make bindings`         | Regenerate TS bindings after changing a Go service    |
+| `make version V=1.2.3`  | Bump the app version everywhere                       |
+| `make clean`            | Remove build outputs                                  |
+
+The Makefile only wraps `wails3`, `go` and `pnpm`; the real build pipeline is
+`Taskfile.yml` + `build/*/Taskfile.yml` (`wails3 task --list`).
 
 ## Layout
 
@@ -92,8 +101,8 @@ when a feature needs them.
 
 `info.version` in `build/config.yml` is the single source of truth. Production
 builds inject it with `-ldflags -X main.version=…`; dev builds show `dev`.
-After changing it (or any `info` field), run `wails3 task common:update:build-assets`
-to regenerate Info.plist / Windows metadata.
+Use `make version V=1.2.3`, which also regenerates Info.plist / Windows metadata.
+After editing other `info` fields by hand, run `wails3 task common:update:build-assets`.
 
 Add UI components with `pnpm dlx shadcn@latest add <name>` inside `frontend/`.
 User settings live in the OS config dir (`~/Library/Application Support/com.luvia.goboilerplate` on macOS).
