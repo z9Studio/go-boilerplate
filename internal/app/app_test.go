@@ -10,6 +10,7 @@ import (
 	"github.com/luviaGroup/go-boilerplate/internal/app"
 	"github.com/luviaGroup/go-boilerplate/internal/desktop"
 	"github.com/luviaGroup/go-boilerplate/internal/settings"
+	"github.com/luviaGroup/go-boilerplate/internal/startup"
 	"github.com/luviaGroup/go-boilerplate/internal/system"
 )
 
@@ -21,7 +22,7 @@ func TestOptionsBindsFrontendServices(t *testing.T) {
 	if opts.Name != "Demo" {
 		t.Fatalf("Name = %q, want %q", opts.Name, "Demo")
 	}
-	var gotSystem, gotSettings, gotDesktop bool
+	var gotSystem, gotSettings, gotDesktop, gotStartup bool
 	for _, svc := range opts.Services {
 		switch svc.Instance().(type) {
 		case *system.Service:
@@ -30,10 +31,12 @@ func TestOptionsBindsFrontendServices(t *testing.T) {
 			gotSettings = true
 		case *desktop.Service:
 			gotDesktop = true
+		case *startup.Service:
+			gotStartup = true
 		}
 	}
-	if !gotSystem || !gotSettings || !gotDesktop {
-		t.Fatalf("services bound: system=%v settings=%v desktop=%v, want all", gotSystem, gotSettings, gotDesktop)
+	if !gotSystem || !gotSettings || !gotDesktop || !gotStartup {
+		t.Fatalf("services bound: system=%v settings=%v desktop=%v startup=%v, want all", gotSystem, gotSettings, gotDesktop, gotStartup)
 	}
 }
 
@@ -80,5 +83,27 @@ func TestOptionsKeepTheAppAliveInTheTray(t *testing.T) {
 	}
 	if !opts.Windows.DisableQuitOnLastWindowClosed || !opts.Linux.DisableQuitOnLastWindowClosed {
 		t.Error("Windows/Linux: closing the last window must not quit")
+	}
+}
+
+func TestOptionsAllowASingleInstanceKeyedOnTheAppID(t *testing.T) {
+	cfg := app.Config{Name: "Demo", ID: "com.example.demo", DataDir: t.TempDir()}
+
+	opts := app.Options(cfg, fstest.MapFS{}, app.NewShell(cfg))
+
+	if opts.SingleInstance == nil || opts.SingleInstance.UniqueID != "com.example.demo" {
+		t.Fatalf("SingleInstance = %+v, want UniqueID com.example.demo", opts.SingleInstance)
+	}
+	if opts.SingleInstance.OnSecondInstanceLaunch == nil {
+		t.Fatal("a second launch must surface the running app")
+	}
+}
+
+func TestLaunchedAtLogin(t *testing.T) {
+	if !app.LaunchedAtLogin([]string{"/app", app.AutostartFlag}) {
+		t.Error("autostart flag must be detected")
+	}
+	if app.LaunchedAtLogin([]string{"/app"}) || app.LaunchedAtLogin([]string{"/app", "--autostartx"}) {
+		t.Error("only the exact flag counts")
 	}
 }

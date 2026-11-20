@@ -17,6 +17,8 @@ export const VI_DICT: Record<string, string> = {
   "Clear all": "Xoá tất cả",
   "No notifications": "Không có thông báo",
   Dismiss: "Bỏ qua",
+  "Launch at login": "Khởi động cùng hệ thống",
+  "Start in the tray when you sign in": "Chạy ẩn ở khay hệ thống khi đăng nhập",
   unread: "chưa đọc",
   "Go to": "Đi tới",
   Appearance: "Giao diện & ngôn ngữ",

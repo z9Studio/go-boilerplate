@@ -4,7 +4,7 @@
 WAILS       ?= $(shell command -v wails3 2>/dev/null || echo $(HOME)/go/bin/wails3)
 FE          := frontend
 PNPM        := pnpm --dir $(FE)
-STATICCHECK := honnef.co/go/tools/cmd/staticcheck@v0.8.2
+GOLANGCI    := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
 .DEFAULT_GOAL := help
@@ -46,9 +46,8 @@ test-fe: ## Frontend tests (Vitest)
 typecheck: ## Route typegen + tsc
 	$(PNPM) typecheck
 
-lint: ## go vet + staticcheck
-	go vet ./...
-	go run $(STATICCHECK) . ./internal/... ./scripts/...
+lint: ## golangci-lint (vet, staticcheck, errcheck, gosec, …) — same as CI
+	go run $(GOLANGCI) run ./...
 
 vuln: ## Known-vulnerability scan (Go + npm prod deps)
 	go run $(GOVULNCHECK) ./...

@@ -3,6 +3,7 @@ package app
 
 import (
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 
@@ -10,15 +11,18 @@ import (
 
 	"github.com/luviaGroup/go-boilerplate/internal/desktop"
 	"github.com/luviaGroup/go-boilerplate/internal/settings"
+	"github.com/luviaGroup/go-boilerplate/internal/startup"
 	"github.com/luviaGroup/go-boilerplate/internal/system"
 )
 
 // Config holds the values needed to build the application.
 type Config struct {
 	Name     string
+	ID       string // reverse-DNS bundle identifier, e.g. com.luvia.goboilerplate
 	Version  string
 	DataDir  string
 	TrayIcon []byte // PNG; a black-on-transparent template image on macOS
+	Logger   *slog.Logger
 }
 
 // DataDir is the per-user directory for app data: the OS config dir
@@ -43,14 +47,21 @@ func (c Config) SettingsPath() string {
 func Options(cfg Config, assets fs.FS, shell *Shell) application.Options {
 	broadcast := func(s settings.Settings) { shell.BroadcastSettings(s) }
 	return application.Options{
-		Name: cfg.Name,
+		Name:   cfg.Name,
+		Logger: cfg.Logger,
 		Services: []application.Service{
 			application.NewService(system.NewService(cfg.Name, cfg.Version)),
 			application.NewService(settings.NewService(cfg.SettingsPath(), settings.WithOnChange(broadcast))),
 			application.NewService(desktop.NewService(shell.Main, shell.Spotlight)),
+			application.NewService(startup.NewService(shell.Autostarter, AutostartFlag)),
 		},
 		Assets: application.AssetOptions{
 			Handler: spaHandler(assets),
+		},
+		// A second launch (Finder, shortcut, login item) surfaces the running app.
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID:               cfg.ID,
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) { shell.Main.Show("") },
 		},
 		// The app lives in the tray: closing the last window must not quit.
 		Mac:     application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: false},

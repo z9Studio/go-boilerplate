@@ -44,7 +44,7 @@ func run(args []string) error {
 			return err
 		}
 		updated := prependEntry(string(changelog), next, time.Now().Format("2006-01-02"))
-		if err := os.WriteFile(changelogPath, []byte(updated), 0o644); err != nil {
+		if err := os.WriteFile(changelogPath, []byte(updated), 0o644); err != nil { //nolint:gosec // tracked repo file, must stay readable
 			return err
 		}
 		fmt.Printf("CHANGELOG.md: added [%s] — fill in the release notes\n", next)
@@ -62,7 +62,7 @@ func run(args []string) error {
 }
 
 func rewrite(path string, edit func(string) (string, error)) error {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // path is one of this command's constants
 	if err != nil {
 		return err
 	}
@@ -70,5 +70,5 @@ func rewrite(path string, edit func(string) (string, error)) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
-	return os.WriteFile(path, []byte(out), 0o644)
+	return os.WriteFile(path, []byte(out), 0o644) //nolint:gosec // tracked repo file, must stay readable
 }

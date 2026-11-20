@@ -12,6 +12,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/luviaGroup/go-boilerplate/internal/app"
+	"github.com/luviaGroup/go-boilerplate/internal/logger"
 )
 
 const (
@@ -34,9 +35,26 @@ func main() {
 	debug.SetGCPercent(35)
 	debug.SetMemoryLimit(64 << 20)
 
-	cfg := app.Config{Name: appName, Version: version, DataDir: app.DataDir(appID), TrayIcon: trayIcon}
+	cfg := app.Config{Name: appName, ID: appID, Version: version, DataDir: app.DataDir(appID), TrayIcon: trayIcon}
+
+	log, closeLog, err := logger.New(logger.Options{Dir: cfg.DataDir, Debug: version == "dev", Stderr: os.Stderr})
+	if err != nil {
+		slog.Warn("file logging unavailable, using stderr", "error", err)
+		log, closeLog = slog.Default(), func() error { return nil }
+	}
+	flushLog := func() {
+		if err := closeLog(); err != nil {
+			fmt.Fprintln(os.Stderr, "close log:", err)
+		}
+	}
+	defer flushLog()
+	slog.SetDefault(log)
+	cfg.Logger = log
+	log.Info("starting", "app", appName, "version", version)
+
 	if err := run(cfg); err != nil {
 		reportStartupError(cfg.DataDir, err)
+		flushLog() // os.Exit skips deferred calls
 		os.Exit(1)
 	}
 }

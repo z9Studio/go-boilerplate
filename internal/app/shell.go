@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"runtime"
 	"strings"
 	"time"
@@ -9,6 +10,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/luviaGroup/go-boilerplate/internal/desktop"
+	"github.com/luviaGroup/go-boilerplate/internal/startup"
 )
 
 // Global shortcuts (same defaults as kora-os).
@@ -57,10 +59,15 @@ func (s *Shell) Attach(app *application.App) {
 	s.app = app
 	s.setupTray()
 	s.setupShortcuts()
+	s.setupAppMenu()
 
 	app.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		// After the status item exists: keep the tray icon next to the battery.
 		desktop.PinTrayNextToBattery(trayAutosaveName(s.cfg.Name))
+		// Started at login: stay quietly in the tray (no window, no webview).
+		if LaunchedAtLogin(os.Args) || desktop.LaunchedAsLoginItem() {
+			return
+		}
 		s.Main.Show("")
 	})
 	// macOS: clicking the Dock icon with no window open recreates the main window.
@@ -107,6 +114,44 @@ func (s *Shell) setupTray() {
 		tray.OnClick(func() { s.Main.Show("") })
 	}
 }
+
+// setupAppMenu installs the macOS menu bar (Windows/Linux windows have none).
+// Edit roles are what make ⌘C/⌘V/⌘A work inside the webview.
+func (s *Shell) setupAppMenu() {
+	if runtime.GOOS != "darwin" {
+		return
+	}
+	menu := s.app.NewMenu()
+	appMenu := menu.AddSubmenu(s.cfg.Name)
+	appMenu.AddRole(application.About)
+	appMenu.AddSeparator()
+	appMenu.Add("Settings…").SetAccelerator("CmdOrCtrl+,").OnClick(func(*application.Context) { s.Main.Show("/settings") })
+	appMenu.AddSeparator()
+	appMenu.AddRole(application.Hide)
+	appMenu.AddRole(application.HideOthers)
+	appMenu.AddRole(application.UnHide)
+	appMenu.AddSeparator()
+	appMenu.AddRole(application.Quit)
+	menu.AddRole(application.EditMenu)
+	menu.AddRole(application.WindowMenu)
+	s.app.Menu.Set(menu)
+}
+
+// Autostarter adapts Wails' login-item manager; nil until the app exists.
+func (s *Shell) Autostarter() startup.Autostarter {
+	if s.app == nil {
+		return nil
+	}
+	return wailsAutostart{s.app.Autostart}
+}
+
+type wailsAutostart struct{ m *application.AutostartManager }
+
+func (a wailsAutostart) Enable(args []string) error {
+	return a.m.EnableWithOptions(application.AutostartOptions{Arguments: args})
+}
+func (a wailsAutostart) Disable() error           { return a.m.Disable() }
+func (a wailsAutostart) IsEnabled() (bool, error) { return a.m.IsEnabled() }
 
 func (s *Shell) setupShortcuts() {
 	register := func(accel string, fn func()) {

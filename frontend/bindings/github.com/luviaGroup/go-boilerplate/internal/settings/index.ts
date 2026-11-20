@@ -7,9 +7,6 @@ export {
 };
 
 export {
+    Settings,
     Theme
-} from "./models.js";
-
-export type {
-    Settings
 } from "./models.js";

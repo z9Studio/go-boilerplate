@@ -6,4 +6,17 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-Object.freeze($Create.Events);
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as settings$0 from "../../../../luviaGroup/go-boilerplate/internal/settings/models.js";
+
+function configure() {
+    Object.freeze(Object.assign($Create.Events, {
+        "settings:changed": $$createType0,
+    }));
+}
+
+// Private type creation functions
+const $$createType0 = settings$0.Settings.createFrom;
+
+configure();

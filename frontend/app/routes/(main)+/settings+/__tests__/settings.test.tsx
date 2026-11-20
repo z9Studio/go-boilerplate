@@ -6,10 +6,16 @@ import { Theme } from "@bindings/settings";
 import { wailsBridge } from "@/context/wailsBridge";
 import { useI18nStore } from "@/context/I18nContext";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useStartupStore } from "@/stores/startupStore";
 import SettingsRoute from "@/routes/(main)+/settings+/_index";
 
 vi.mock("@/context/wailsBridge", () => ({
-  wailsBridge: { getSettings: vi.fn(), updateSettings: vi.fn() },
+  wailsBridge: {
+    getSettings: vi.fn(),
+    updateSettings: vi.fn(),
+    getLaunchAtLogin: vi.fn(),
+    setLaunchAtLogin: vi.fn(),
+  },
 }));
 
 async function renderSettings() {
@@ -23,6 +29,9 @@ describe("Settings route", () => {
     vi.resetAllMocks();
     useSettingsStore.setState(useSettingsStore.getInitialState(), true);
     useI18nStore.setState(useI18nStore.getInitialState(), true);
+    useStartupStore.setState(useStartupStore.getInitialState(), true);
+    vi.mocked(wailsBridge.getLaunchAtLogin).mockResolvedValue(false);
+    vi.mocked(wailsBridge.setLaunchAtLogin).mockResolvedValue(undefined);
     vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark });
     vi.mocked(wailsBridge.updateSettings).mockImplementation(async (s) => s);
   });
@@ -72,6 +81,25 @@ describe("Settings route", () => {
 
     expect(await screen.findByRole("radio", { name: "Light" })).toBeChecked();
     expect(wailsBridge.getSettings).not.toHaveBeenCalled();
+  });
+
+  it("turns launch at login on", async () => {
+    await renderSettings();
+
+    const toggle = await screen.findByRole("switch", { name: "Launch at login" });
+    expect(toggle).not.toBeChecked();
+    await userEvent.click(toggle);
+
+    expect(wailsBridge.setLaunchAtLogin).toHaveBeenCalledWith(true);
+    expect(toggle).toBeChecked();
+  });
+
+  it("hides launch at login where the OS does not support it", async () => {
+    vi.mocked(wailsBridge.getLaunchAtLogin).mockRejectedValue(new Error("unsupported"));
+    await renderSettings();
+
+    await screen.findByRole("radio", { name: "Dark" });
+    expect(screen.queryByRole("switch", { name: "Launch at login" })).not.toBeInTheDocument();
   });
 });
 

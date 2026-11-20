@@ -34,6 +34,18 @@ static void pinTrayNextToBatteryNative(const char* cname) {
         }
     });
 }
+// Login items opened via SMAppService get no CLI args; the launch Apple Event
+// tells us instead (same check as kora-os).
+static int launchedAsLoginItemNative(void) {
+    @autoreleasepool {
+        NSAppleEventDescriptor *event = [[NSAppleEventManager sharedAppleEventManager] currentAppleEvent];
+        if (event != nil && [event eventID] == kAEOpenApplication) {
+            NSAppleEventDescriptor *prop = [event paramDescriptorForKeyword:keyAEPropData];
+            if (prop != nil && [prop enumCodeValue] == keyAELaunchedAsLogInItem) return 1;
+        }
+        return 0;
+    }
+}
 */
 import "C"
 
@@ -45,3 +57,7 @@ func PinTrayNextToBattery(autosaveName string) {
 	defer C.free(unsafe.Pointer(cname))
 	C.pinTrayNextToBatteryNative(cname)
 }
+
+// LaunchedAsLoginItem reports whether macOS started the app as a login item.
+// Only meaningful during startup (ApplicationStarted).
+func LaunchedAsLoginItem() bool { return C.launchedAsLoginItemNative() != 0 }

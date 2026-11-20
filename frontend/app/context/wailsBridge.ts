@@ -2,6 +2,7 @@ import { Browser, Events } from "@wailsio/runtime";
 import { Service as DesktopService } from "@bindings/desktop";
 import { AppNavigate, SettingsChanged } from "@bindings/events";
 import { Service as SettingsService, type Settings } from "@bindings/settings";
+import { Service as StartupService } from "@bindings/startup";
 import { Service as SystemService, type Info } from "@bindings/system";
 
 /**
@@ -13,6 +14,9 @@ export const wailsBridge = {
   getSystemInfo: (): Promise<Info> => SystemService.Info(),
   getSettings: (): Promise<Settings> => SettingsService.Get(),
   updateSettings: (next: Settings): Promise<Settings> => SettingsService.Update(next),
+  /** Launch at login (OS login item). */
+  getLaunchAtLogin: (): Promise<boolean> => StartupService.LaunchAtLogin(),
+  setLaunchAtLogin: (on: boolean): Promise<void> => StartupService.SetLaunchAtLogin(on),
   /** Opens a URL in the user's default browser / mail client. */
   openExternal: (url: string): Promise<void> => Browser.OpenURL(url),
 
