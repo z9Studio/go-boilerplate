@@ -8,6 +8,24 @@ The same UI also runs **headless on a server / VPS** in a browser (`cmd/server`,
 - Go 1.27.4+, Node 22.22+ (`.nvmrc`), pnpm 12 (`packageManager` in `frontend/package.json`)
 - `go install github.com/wailsapp/wails/v3/cmd/wails3@latest`
 
+## Start a new project from this one
+
+One command renames everything: Go module path, app name, bundle ID (and so the
+data directory), binary/package/Docker names, the update-feed repo URL and the
+generated `frontend/bindings/<module>` folder.
+
+```sh
+make rename NAME=alo-system DRY=1   # preview the file list
+make rename NAME=alo-system         # github.com/luviaGroup/alo-system, "Alo System", com.luvia.alosystem
+rm -rf .git && git init             # optional: fresh history
+make check
+```
+
+Override any derived value: `go run ./scripts/rename -name "Alo" -id io.acme.alo -module github.com/acme/alo alo-system`.
+The current names are read from `go.mod` and `build/config.yml`, so it works again
+on an already-renamed project. `node_modules`, `dist`, `bin`, `.git` and binary
+files are never touched; company/copyright (`companyName` in `build/config.yml`) stays manual.
+
 ## Commands
 
 Run `make` to list everything. The usual ones:
@@ -23,6 +41,7 @@ Run `make` to list everything. The usual ones:
 | `make bindings`         | Regenerate TS bindings after changing a Go service    |
 | `make bump-version BUMP=minor` | Bump the version in CHANGELOG.md and sync it everywhere |
 | `make sync`             | Re-apply version + brand to all generated files       |
+| `make rename NAME=alo-system` | Rename the whole project (see above; `DRY=1` to preview) |
 | `make serve`            | Headless server locally (http://127.0.0.1:8088)      |
 | `make build-server`     | Static Linux server binary for a VPS (`SERVER_ARCH=arm64`) |
 | `make docker`           | Headless server container image                       |

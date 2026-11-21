@@ -15,7 +15,7 @@ IMAGE       ?= go-boilerplate-server
 
 .DEFAULT_GOAL := help
 .PHONY: help install dev build package run bindings doctor ui serve build-server docker \
-        test test-go test-fe typecheck lint vuln check sync sync-version bump-version clean
+        test test-go test-fe typecheck lint vuln check sync sync-version bump-version rename clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -79,6 +79,10 @@ sync: ## Propagate version (CHANGELOG.md) and brand (build/config.yml info:) eve
 	$(WAILS) task common:update:build-assets
 
 sync-version: sync ## Alias of sync
+
+rename: ## Rename the project: make rename NAME=alo-system [DRY=1]
+	@test -n "$(NAME)" || { echo "usage: make rename NAME=alo-system [DRY=1]"; exit 1; }
+	go run ./scripts/rename $(if $(DRY),-dry-run) $(NAME)
 
 bump-version: ## Bump the version: make bump-version BUMP=patch|minor|major|X.Y.Z
 	@test -n "$(BUMP)" || { echo "usage: make bump-version BUMP=patch|minor|major|X.Y.Z"; exit 1; }
