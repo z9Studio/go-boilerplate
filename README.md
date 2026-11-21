@@ -35,7 +35,8 @@ Run `make` to list everything. The usual ones:
 | `make install`          | Install frontend dependencies                         |
 | `make dev`              | Run with hot reload (Go + Vite)                       |
 | `make build`            | Production binary in `bin/`                           |
-| `make package`          | Platform bundle (`.app`, installer, AppImage)         |
+| `make package`          | Platform bundle (`.app`, installer, AppImage), then opens it (`OPEN=0` to skip) |
+| `make stop`             | Quit the running app and local server                 |
 | `make test`             | Go tests (race detector) + Vitest                     |
 | `make check`            | lint + typecheck + tests + vulnerability scans (CI)   |
 | `make bindings`         | Regenerate TS bindings after changing a Go service    |
@@ -46,6 +47,10 @@ Run `make` to list everything. The usual ones:
 | `make build-server`     | Static Linux server binary for a VPS (`SERVER_ARCH=arm64`) |
 | `make docker`           | Headless server container image                       |
 | `make clean`            | Remove build outputs                                  |
+
+Like kora-os, `dev`, `run`, `build`, `package` and `clean` first quit a running
+copy of the app (exact process name, SIGTERM then SIGKILL after ~3s), so a new
+build never races the old one or hits a locked binary on Windows.
 
 The Makefile only wraps `wails3`, `go` and `pnpm`; the real build pipeline is
 `Taskfile.yml` + `build/*/Taskfile.yml` (`wails3 task --list`).
