@@ -1,6 +1,6 @@
 .task
 bin
-# Built frontend is embedded by main.go; keep the folder so a fresh clone compiles.
+# Built frontend is embedded by frontend/assets.go; keep the folder so a fresh clone compiles.
 frontend/dist/*
 !frontend/dist/client/
 frontend/dist/client/*

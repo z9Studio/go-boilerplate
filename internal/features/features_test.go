@@ -34,3 +34,11 @@ func TestNilSetIsSafe(t *testing.T) {
 		t.Fatal("zero value must report everything off")
 	}
 }
+
+func TestDefaultIsTheEmbeddedFile(t *testing.T) {
+	set := Default()
+
+	if !set.Enabled("spotlight") {
+		t.Fatalf("Default() = %v, want the flags from features.json", set)
+	}
+}

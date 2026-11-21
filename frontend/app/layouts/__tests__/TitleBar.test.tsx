@@ -89,5 +89,20 @@ describe("TitleBar", () => {
     expect(screen.queryByRole("button", { name: "Search" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Notifications/ })).not.toBeInTheDocument();
   });
-});
 
+  it("has no window controls in a browser (headless server), even on Windows", async () => {
+    platform.current = "windows";
+    const w = window as unknown as { chrome?: unknown };
+    const desktop = w.chrome;
+    delete w.chrome;
+    try {
+      const Stub = createRoutesStub([{ path: "/", Component: TitleBar }]);
+      render(<Stub />);
+
+      expect(await screen.findByRole("link", { name: "Settings" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Minimize" })).not.toBeInTheDocument();
+    } finally {
+      w.chrome = desktop;
+    }
+  });
+});

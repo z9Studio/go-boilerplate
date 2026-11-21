@@ -1,6 +1,6 @@
 import flags from "@features";
 
-/** Flag names from features.json (repo root, also embedded in the Go binary). */
+/** Flag names from internal/features/features.json (also embedded in every Go binary). */
 export type FeatureName = keyof typeof flags;
 
 /** Compile-time feature switch; unknown names are off. */

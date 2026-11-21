@@ -5,6 +5,9 @@ Bump with `make bump-version BUMP=patch|minor|major|X.Y.Z`, then fill in the not
 
 ## [0.2.0] - 2026-11-20
 
+- **Headless server / VPS** (`cmd/server`): the same UI in a browser, pure-Go static
+  binary, token sign-in, RPC allowlist + SSE, systemd/Caddy/Docker deploy files
+
 - **Spotlight**: ⌘K palette in the app and a floating ⌘⇧Space panel (kora-os UI)
 - **System tray**: lives next to the battery; closing the window keeps the app in the tray
 - **RAM-first windows**: webviews are destroyed when closed or idle; memory trimmed on blur

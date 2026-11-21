@@ -1,9 +1,8 @@
 package main
 
 import (
-	"embed"
+	_ "embed"
 	"fmt"
-	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -11,27 +10,19 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
+	"github.com/luviaGroup/go-boilerplate/frontend"
 	"github.com/luviaGroup/go-boilerplate/internal/app"
+	"github.com/luviaGroup/go-boilerplate/internal/brand"
 	"github.com/luviaGroup/go-boilerplate/internal/features"
+	"github.com/luviaGroup/go-boilerplate/internal/fsutil"
 	"github.com/luviaGroup/go-boilerplate/internal/logger"
 )
-
-// updateFeed is where new releases are published (GitHub Releases).
-const updateFeed = "https://api.github.com/repos/luviaGroup/go-boilerplate/releases/latest"
 
 // version is overridden at build time: -ldflags "-X main.version=1.0.0".
 var version = "dev"
 
-//go:embed all:frontend/dist/client
-var assets embed.FS
-
 //go:embed build/trayicon.png
 var trayIcon []byte
-
-// Compile-time feature flags (also imported by the frontend at build time).
-//
-//go:embed features.json
-var featuresJSON []byte
 
 func main() {
 	// RAM-first GC tuning (kora-os): collect sooner, and treat 64 MiB as a soft
@@ -39,11 +30,10 @@ func main() {
 	debug.SetGCPercent(35)
 	debug.SetMemoryLimit(64 << 20)
 
-	flags, err := features.Parse(featuresJSON)
-	if err != nil {
-		panic(err) // embedded at build time: a bad file is a programming error
+	cfg := app.Config{
+		Name: brand.Name, ID: brand.ID, Version: version, DataDir: fsutil.UserDataDir(brand.ID),
+		TrayIcon: trayIcon, Features: features.Default(), UpdateFeed: brand.UpdateFeed,
 	}
-	cfg := app.Config{Name: appName, ID: appID, Version: version, DataDir: app.DataDir(appID), TrayIcon: trayIcon, Features: flags, UpdateFeed: updateFeed}
 
 	log, closeLog, err := logger.New(logger.Options{Dir: cfg.DataDir, Debug: version == "dev", Stderr: os.Stderr})
 	if err != nil {
@@ -59,7 +49,7 @@ func main() {
 	slog.SetDefault(log)
 	// Wails logs every asset request at Info; keep only its warnings and errors.
 	cfg.Logger = logger.AtLeast(log, slog.LevelWarn)
-	log.Info("starting", "app", appName, "version", version)
+	log.Info("starting", "app", brand.Name, "version", version)
 
 	if err := run(cfg); err != nil {
 		reportStartupError(cfg.DataDir, err)
@@ -69,13 +59,8 @@ func main() {
 }
 
 func run(cfg app.Config) error {
-	dist, err := fs.Sub(assets, "frontend/dist/client")
-	if err != nil {
-		return err
-	}
-
 	shell := app.NewShell(cfg)
-	wailsApp := application.New(app.Options(cfg, dist, shell))
+	wailsApp := application.New(app.Options(cfg, frontend.Dist(), shell))
 	shell.Attach(wailsApp)
 	return wailsApp.Run()
 }

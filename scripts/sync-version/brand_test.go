@@ -32,7 +32,7 @@ func TestBrandGoAndTSFiles(t *testing.T) {
 	goSrc := b.goFile()
 	ts := b.tsFile()
 
-	for _, want := range []string{"package main", `appName = "My \"App\""`, `appID   = "com.example.app"`, "DO NOT EDIT"} {
+	for _, want := range []string{"package brand", `Name = "My \"App\""`, `ID = "com.example.app"`, "DO NOT EDIT"} {
 		if !strings.Contains(goSrc, want) {
 			t.Errorf("Go file missing %q:\n%s", want, goSrc)
 		}

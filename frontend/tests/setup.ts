@@ -17,3 +17,11 @@ if (!window.matchMedia) {
     }),
   });
 }
+
+// Tests run as the desktop app by default (lib/runtime.isDesktop). Browser-mode
+// tests (headless server) delete window.chrome or mock "@/lib/runtime".
+Object.defineProperty(window, "chrome", {
+  configurable: true,
+  writable: true,
+  value: { webview: { postMessage() {} } },
+});

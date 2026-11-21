@@ -69,4 +69,7 @@ export const VI_DICT: Record<string, string> = {
   "to close": "để đóng",
   "Could not save": "Không lưu được",
   "Saved to your user config directory by the Go backend.": "Được backend Go lưu vào thư mục cấu hình người dùng.",
+  Session: "Phiên đăng nhập",
+  "Signed in to this server with its access token": "Đã đăng nhập vào server này bằng access token",
+  "Sign out": "Đăng xuất",
 };

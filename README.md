@@ -1,6 +1,7 @@
 # Go Boilerplate
 
 Desktop app starter: **Wails 3** (Go) + **React Router 8** (framework mode, SPA) + **shadcn/ui** (Base UI, Tailwind v4).
+The same UI also runs **headless on a server / VPS** in a browser (`cmd/server`, see below).
 
 ## Requirements
 
@@ -22,6 +23,9 @@ Run `make` to list everything. The usual ones:
 | `make bindings`         | Regenerate TS bindings after changing a Go service    |
 | `make bump-version BUMP=minor` | Bump the version in CHANGELOG.md and sync it everywhere |
 | `make sync`             | Re-apply version + brand to all generated files       |
+| `make serve`            | Headless server locally (http://127.0.0.1:8088)      |
+| `make build-server`     | Static Linux server binary for a VPS (`SERVER_ARCH=arm64`) |
+| `make docker`           | Headless server container image                       |
 | `make clean`            | Remove build outputs                                  |
 
 The Makefile only wraps `wails3`, `go` and `pnpm`; the real build pipeline is
@@ -30,9 +34,14 @@ The Makefile only wraps `wails3`, `go` and `pnpm`; the real build pipeline is
 ## Layout
 
 ```
-main.go                       # entry: embeds frontend/dist/client, runs the app
+main.go                       # desktop entry (Wails)
+cmd/server/                   # headless entry (VPS): pure Go, no Wails, CGO_ENABLED=0
+frontend/assets.go            # embeds frontend/dist/client for both binaries
 internal/
   app/                        # Wails wiring: services, window options, config
+  web/                        # HTTP server for browsers: auth, /api/rpc allowlist, SSE events, SPA
+  headless/                   # server mode: wires the browser-safe services into web, graceful shutdown
+  brand/                      # app name/ID (generated), update feed
   system/                     # SystemService.Info()  — app/platform metadata
   settings/                   # SettingsService.Get/Update — JSON file, atomic writes
   desktop/                    # window lifecycles (lazy, idle-destroy), tray/memory natives
@@ -49,7 +58,8 @@ frontend/                     # structure mirrors kora-os
       **/__tests__/           # colocated tests (ignored by the router)
     layouts/                  # AppLayout (sidebar) + TitleBar (language, theme, settings, notifications)
     context/
-      wailsBridge.ts          # ONLY place that imports @bindings
+      wailsBridge.ts          # ONLY place that imports @bindings; picks Wails or HTTP per runtime
+      webTransport.ts         # browser mode: fetch /api/rpc + one shared EventSource
       I18nContext.tsx         # zustand i18n store (persisted)
     stores/                   # zustand stores: settings, system, notifications
     components/               # shared components; ui/ = shadcn (generated)
@@ -128,7 +138,51 @@ when a feature needs them.
 - App data lives in a `0700` per-user directory; startup failures are written to
   `<data dir>/startup.log` (GUI builds have no console).
 - Wails "server mode" (HTTP, no auth) tasks were removed on purpose: bound
-  services would be reachable over the network.
+  services would be reachable over the network. Use `cmd/server` instead
+  (authenticated, explicit method allowlist).
+
+## Headless server / VPS (from kora-os)
+
+`cmd/server` serves the same UI to a browser, for a machine with no display.
+It never imports Wails, so it is a single static binary (`CGO_ENABLED=0`, ~11 MB,
+~13 MB RSS idle) — CI builds it on a bare Ubuntu runner to prove it.
+
+- **Transport**: the frontend detects it is not inside Wails (`lib/runtime.ts`)
+  and `wailsBridge` switches to `POST /api/rpc` + Server-Sent Events at
+  `/api/events` (same event names as the desktop app). Only the methods listed in
+  `internal/headless` are callable: system info, settings, update check.
+  Desktop-only features (windows, tray, global shortcuts, launch at login,
+  Dock, native notifications) are hidden or inert.
+- **Auth**: a 256-bit access token, created on first run in
+  `<data dir>/server.token` (0600) and reused across restarts (delete it to
+  rotate), or set `APP_TOKEN` (≥ 32 chars). Browsers sign in once at `/login`
+  and get an `HttpOnly`, `SameSite=Strict` session cookie (`Secure` behind
+  HTTPS) that is derived from — not equal to — the token. Scripts use
+  `Authorization: Bearer <token>`. The token is never logged.
+- **Hardening**: binds `127.0.0.1` by default and refuses other addresses
+  without `-allow-remote`; rejects foreign `Host` headers (DNS rebinding) and
+  cross-site requests (CSRF); CSP/`X-Frame-Options`/`nosniff` headers; bounded
+  bodies, timeouts and event streams; graceful shutdown on SIGTERM.
+- **Config**: flags or env — `-addr`/`APP_ADDR`, `-public-host`/`APP_PUBLIC_HOST`,
+  `-allow-remote`/`APP_ALLOW_REMOTE=1`, `-data-dir`/`APP_DATA_DIR`; `APP_TOKEN`
+  is env-only. `GET /health` is public (for monitors).
+
+Deploy on a VPS (recommended: loopback + HTTPS reverse proxy):
+
+```sh
+make build-server                       # → bin/server-linux-amd64 (SERVER_ARCH=arm64 for ARM)
+scp bin/server-linux-amd64 vps:/tmp/ && ssh vps sudo install -m 0755 /tmp/server-linux-amd64 /usr/local/bin/app-server
+# deploy/app-server.service: sandboxed systemd unit (set APP_PUBLIC_HOST)
+# deploy/Caddyfile:         automatic HTTPS → 127.0.0.1:8088
+sudo cat /var/lib/app-server/server.token   # paste on https://app.example.com/login
+```
+
+Or with Docker: `make docker`, then
+`docker run -d -p 127.0.0.1:8088:8088 -v app-data:/data go-boilerplate-server`
+(token: `docker exec <id> cat /data/server.token`).
+
+Developing the browser mode: `make serve` in one terminal and `pnpm --dir frontend dev`
+in another, then open `http://127.0.0.1:9245/login` (Vite proxies `/api` and `/login`).
 
 ## Versioning
 
@@ -145,8 +199,8 @@ Never edit the version anywhere else.
 ## Brand & feature flags
 
 - **Brand**: `productName` / `productIdentifier` in `build/config.yml` `info:`.
-  `make sync` regenerates `brand_gen.go` and `frontend/app/lib/brand.ts`.
-- **Feature flags**: `features.json` (repo root). Embedded into the Go binary
+  `make sync` regenerates `internal/brand/brand_gen.go` and `frontend/app/lib/brand.ts`.
+- **Feature flags**: `internal/features/features.json`. Embedded into both Go binaries
   and imported by the frontend at build time — a shipped app never reads flags
   from its working directory. Use `isEnabled("spotlight")` in TS and
-  `cfg.Features.Enabled("spotlight")` in Go.
+  `features.Default().Enabled("spotlight")` in Go.

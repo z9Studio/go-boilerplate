@@ -5,6 +5,8 @@ import { Service as SettingsService, Theme } from "@bindings/settings";
 import { Service as SystemService } from "@bindings/system";
 import { wailsBridge } from "@/context/wailsBridge";
 
+vi.mock("@/lib/runtime", () => ({ isDesktop: () => true }));
+
 vi.mock("@bindings/settings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bindings/settings")>()),
   Service: { Get: vi.fn(), Update: vi.fn() },

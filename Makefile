@@ -6,9 +6,15 @@ FE          := frontend
 PNPM        := pnpm --dir $(FE)
 GOLANGCI    := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 GOVULNCHECK := golang.org/x/vuln/cmd/govulncheck@v1.10.0
+# Same single source as Taskfile.yml: info.version in build/config.yml (synced from CHANGELOG.md).
+VERSION     := $(shell awk '/^info:/{f=1; next} f && /^[^[:space:]\#]/{f=0} f && /^[[:space:]]+version:/{v=$$2; gsub(/["\x27]/,"",v); print v; found=1; exit} END{if(!found) print "dev"}' build/config.yml)
+# Headless server target (VPS): make build-server SERVER_OS=linux SERVER_ARCH=arm64
+SERVER_OS   ?= linux
+SERVER_ARCH ?= amd64
+IMAGE       ?= go-boilerplate-server
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev build package run bindings doctor \
+.PHONY: help install dev build package run bindings doctor ui serve build-server docker \
         test test-go test-fe typecheck lint vuln check sync sync-version bump-version clean
 
 help: ## Show this help
@@ -35,10 +41,23 @@ bindings: ## Regenerate TypeScript bindings for Go services
 doctor: ## Check the local Wails toolchain
 	$(WAILS) doctor
 
+ui: ## Build the frontend bundle (embedded by both binaries)
+	$(PNPM) build
+
+serve: ui ## Run the headless server locally (http://127.0.0.1:8088)
+	go run -ldflags "-X main.version=$(VERSION)" ./cmd/server
+
+build-server: ui ## Static headless server for a VPS → bin/server-$(SERVER_OS)-$(SERVER_ARCH)
+	CGO_ENABLED=0 GOOS=$(SERVER_OS) GOARCH=$(SERVER_ARCH) go build -trimpath -buildvcs=false \
+		-ldflags "-s -w -X main.version=$(VERSION)" -o bin/server-$(SERVER_OS)-$(SERVER_ARCH) ./cmd/server
+
+docker: ## Headless server container image ($(IMAGE))
+	docker build --build-arg VERSION=$(VERSION) -t $(IMAGE):$(VERSION) -t $(IMAGE):latest .
+
 test: test-go test-fe ## Run all tests
 
 test-go: ## Go tests with the race detector
-	go test -race -count=1 ./internal/... ./scripts/...
+	go test -race -count=1 ./internal/... ./cmd/... ./scripts/...
 
 test-fe: ## Frontend tests (Vitest)
 	$(PNPM) test

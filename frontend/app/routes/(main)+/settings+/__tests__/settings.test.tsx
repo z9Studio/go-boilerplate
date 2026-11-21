@@ -9,6 +9,9 @@ import { useSettingsStore } from "@/stores/settingsStore";
 import { useStartupStore } from "@/stores/startupStore";
 import SettingsRoute from "@/routes/(main)+/settings+/_index";
 
+const runtime = vi.hoisted(() => ({ desktop: true }));
+vi.mock("@/lib/runtime", () => ({ isDesktop: () => runtime.desktop }));
+
 vi.mock("@/context/wailsBridge", () => ({
   wailsBridge: { platform: () => "mac" as const,
     getSettings: vi.fn(),
@@ -30,6 +33,7 @@ describe("Settings route", () => {
     useSettingsStore.setState(useSettingsStore.getInitialState(), true);
     useI18nStore.setState(useI18nStore.getInitialState(), true);
     useStartupStore.setState(useStartupStore.getInitialState(), true);
+    runtime.desktop = true;
     vi.mocked(wailsBridge.getLaunchAtLogin).mockResolvedValue(false);
     vi.mocked(wailsBridge.setLaunchAtLogin).mockResolvedValue(undefined);
     vi.mocked(wailsBridge.getSettings).mockResolvedValue({ theme: Theme.ThemeDark, hideDockIcon: false });
@@ -101,5 +105,24 @@ describe("Settings route", () => {
     await screen.findByRole("radio", { name: "Dark" });
     expect(screen.queryByRole("switch", { name: "Launch at login" })).not.toBeInTheDocument();
   });
-});
 
+  it("offers desktop-only settings in the desktop app", async () => {
+    await renderSettings();
+
+    expect(await screen.findByRole("switch", { name: "Launch at login" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
+  });
+
+  it("hides desktop-only settings in a browser and offers sign out", async () => {
+    runtime.desktop = false;
+    await renderSettings();
+
+    expect(await screen.findByRole("radio", { name: "Dark" })).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Launch at login" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: "Show in Dock" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Global shortcuts")).not.toBeInTheDocument();
+    const signOut = screen.getByRole("button", { name: "Sign out" });
+    expect(signOut.closest("form")).toHaveAttribute("action", "/api/auth/logout");
+    expect(signOut.closest("form")).toHaveAttribute("method", "post");
+  });
+});

@@ -33,7 +33,7 @@ jobs:
         with:
           version: v2.15.0
       - name: go test -race
-        run: go test -race -count=1 ./internal/... ./scripts/...
+        run: go test -race -count=1 ./internal/... ./cmd/... ./scripts/...
       - name: govulncheck
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
@@ -48,9 +48,28 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - run: go vet ./internal/... .
-      - run: go test -count=1 ./internal/... ./scripts/...
+      - run: go vet ./internal/... ./cmd/... .
+      - run: go test -count=1 ./internal/... ./cmd/... ./scripts/...
       - run: go build -o bin/app.exe .
+
+  server:
+    name: Headless server (Linux, no cgo)
+    # The VPS binary must build without cgo/WebKit/GTK: a plain Ubuntu runner
+    # with no desktop libraries proves it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test -race -count=1 ./internal/web/... ./internal/headless/... ./cmd/server/...
+      - name: build (static, amd64 + arm64)
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          GOARCH=amd64 go build -trimpath -o bin/server-linux-amd64 ./cmd/server
+          GOARCH=arm64 go build -trimpath -o bin/server-linux-arm64 ./cmd/server
 
   frontend:
     name: Frontend (typecheck, test, build, audit)

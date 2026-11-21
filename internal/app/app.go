@@ -4,7 +4,6 @@ package app
 import (
 	"io/fs"
 	"log/slog"
-	"os"
 	"path/filepath"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -27,17 +26,6 @@ type Config struct {
 	Features features.Set // from features.json
 	// UpdateFeed is a GitHub "latest release" API URL ("" disables update checks).
 	UpdateFeed string
-}
-
-// DataDir is the per-user directory for app data: the OS config dir
-// (e.g. ~/Library/Application Support/<appID> on macOS), or the temp dir
-// when the OS cannot provide one (e.g. $HOME unset), so the app still starts.
-func DataDir(appID string) string {
-	base, err := os.UserConfigDir()
-	if err != nil {
-		base = os.TempDir()
-	}
-	return filepath.Join(base, appID)
 }
 
 // SettingsPath is where user preferences are persisted.

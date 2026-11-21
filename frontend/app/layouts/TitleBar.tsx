@@ -10,6 +10,7 @@ import { useI18n } from "@/context/I18nContext";
 import { wailsBridge } from "@/context/wailsBridge";
 import { isEnabled } from "@/lib/features";
 import { formatShortcut, usePlatform } from "@/lib/platform";
+import { isDesktop } from "@/lib/runtime";
 import { cn } from "@/lib/utils";
 import { WindowControls } from "./WindowControls";
 
@@ -26,7 +27,8 @@ export function TitleBar() {
   const platform = usePlatform();
   const openSpotlight = useSpotlightStore((s) => s.open);
   const searchShortcut = formatShortcut("Mod+K", platform);
-  const frameless = platform !== "mac";
+  // Desktop Windows/Linux windows are frameless; a browser tab has its own chrome.
+  const frameless = isDesktop() && platform !== "mac";
 
   const onDoubleClick = (e: MouseEvent<HTMLElement>) => {
     if (!frameless || (e.target as Element).closest("button, a, input")) return;

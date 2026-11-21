@@ -21,7 +21,7 @@ const (
 	changelogPath = "CHANGELOG.md"
 	configPath    = "build/config.yml"
 	packagePath   = "frontend/package.json"
-	brandGoPath   = "brand_gen.go"
+	brandGoPath   = "internal/brand/brand_gen.go"
 	brandTSPath   = "frontend/app/lib/brand.ts"
 )
 
