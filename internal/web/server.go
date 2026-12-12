@@ -88,7 +88,8 @@ func guard(cfg Config, next http.Handler) http.Handler {
 		h := w.Header()
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
-		h.Set("Referrer-Policy", "no-referrer")
+		// same-origin, not no-referrer: with no-referrer Chrome sends "Origin: null" on same-origin POSTs and sameOrigin rejects sign-in and RPC.
+		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Content-Security-Policy", "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'")
 		if !cfg.AllowAnyHost && !loopbackHost(r) && !public[strings.ToLower(hostname(r))] {
 			writeError(w, http.StatusForbidden, "host not allowed")
