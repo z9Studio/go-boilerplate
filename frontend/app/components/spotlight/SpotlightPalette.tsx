@@ -46,7 +46,10 @@ export function SpotlightPalette({ host, commands, title, shortcutHint, classNam
   }, [results]);
 
   const selectedIndex = Math.min(active, Math.max(results.length - 1, 0));
-  useEffect(() => activeRef.current?.scrollIntoView?.({ block: "nearest" }), [selectedIndex]);
+  // Braces: newer Chrome returns a Promise from scrollIntoView, which React would call as the cleanup.
+  useEffect(() => {
+    activeRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [selectedIndex]);
 
   const execute = async (cmd: SpotlightCommand | undefined) => {
     if (!cmd) return;

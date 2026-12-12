@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { SpotlightPalette } from "@/components/spotlight/SpotlightPalette";
 import type { SpotlightCommand } from "@/components/spotlight/spotlightTypes";
 
@@ -56,6 +56,16 @@ describe("SpotlightPalette", () => {
     await userEvent.type(input, "{ArrowDown}");
     expect(selected()).toHaveTextContent("Home");
     await userEvent.type(input, "{ArrowUp}");
+    expect(selected()).toHaveTextContent("Dark mode");
+  });
+
+  it("survives a scrollIntoView that returns a Promise (newer Chrome)", async () => {
+    Element.prototype.scrollIntoView = () => Promise.resolve() as unknown as void;
+    onTestFinished(() => void delete (Element.prototype as Partial<Element>).scrollIntoView);
+    const input = renderPalette();
+
+    await userEvent.type(input, "{ArrowDown}{ArrowDown}");
+
     expect(selected()).toHaveTextContent("Dark mode");
   });
 
